@@ -1,10 +1,10 @@
 # Gedrag van de klok
 
-Voor een Samsung Galaxy Tab, liggend, in Fully Kiosk. Het scherm is een al ingebrand OLED.
+Voor een Samsung Galaxy Tab A9 (SM-X110, 1340x800, lcd), liggend, in Fully Kiosk.
 
 ## Wensen van de gebruiker
 1. Rustig beeld, klok groot.
-2. Klok, datum en melding staan in het midden.
+2. Klok, datum en melding staan vast in het midden en verschuiven niet. Het beeld loopt van de linker- tot de rechterkant.
 3. Geen weerbericht.
 4. Een melding onder de datum.
 5. Elke feestdag heeft een eigen thema dat vanzelf op datum aan en uit gaat, het hele jaar door.
@@ -21,12 +21,12 @@ Voor een Samsung Galaxy Tab, liggend, in Fully Kiosk. Het scherm is een al ingeb
 
 ## Scherm sparen
 14. Achtergrond puur zwart, gedempte kleuren, weinig verlicht oppervlak.
-15. Niets staat stil: het blok schuift langzaam rond het midden en decor beweegt mee of beweegt zelf.
+15. De klok staat stil. Alleen onderdelen van de tekening bewegen rustig.
 16. Tussen 22:00 en 7:00 is alles veel donkerder.
 
 ## Techniek
 17. Eén los bestand, `index.html`, zonder bibliotheken.
-18. Niets valt buiten beeld op 1280x800, 1333x800 en 1205x753, ook bij de grootste verschuiving. Staand blijft het heel.
+18. Niets valt buiten beeld op 1340x800, 1005x600, 1195x714 en 1340x752 (met een balk in beeld). Staand blijft het heel.
 19. Hoogstens ongeveer 25 beelden per seconde. Geen fouten in de console. Werkt door zonder internet.
 20. Om middernacht wisselen datum en thema vanzelf, zonder herladen.
 21. Verschuivende dagen worden uitgerekend. Vallen twee feestdagen samen, dan staan beide teksten er, elk op een eigen regel, en wisselen de thema's elk uur. De aanloop naar Halloween wijkt voor Divali.

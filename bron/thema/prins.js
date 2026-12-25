@@ -96,7 +96,7 @@ Object.assign(THEMA.prins, {
     return s;
   },
   lucht(x, s) {                                // losse veertjes die wiegend dalen
-    const m = Math.min(s.b, s.h) / 800, r = tekst[0] || { left: 0, right: s.b, top: 0 }, e = Math.min(.18 * s.b, .36 * s.h), q0 = e * .0041;
+    const m = Math.min(s.b, s.h) / 800, r = tekst[0] || { left: 0, right: s.b, top: 0 }, e = s.em, q0 = e * .0041;
     // 0 waar de tekening staat, zodat er geen veertje door de koets of de zaal loopt
     const los = (px, py) => { const X = Math.abs(px - (r.left + r.right) / 2) / q0, Y = (py - r.top - .195 * e) / q0; const uit = (a, b, c, d) => Math.max(a - X, X - b, c - Y, Y - d, 0) / 30; return Math.min(1, uit(0, 620, -190, -5), uit(350, 620, 175, 500)); };
     for (let i = 0; i < 16; i++) {

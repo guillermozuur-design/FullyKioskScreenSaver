@@ -41,7 +41,7 @@ Object.assign(THEMA.nieuwjaar, {
   // vuurwerk: elke bloem gaat in een paar tellen open, zakt iets door en dooft uit
   lucht(x, s) {
     if (!tekst.length) return;
-    const em = Math.min(.18 * s.b, .36 * s.h), u = em * 4.1 / 1000, mx = (tekst[0].left + tekst[0].right) / 2, my = tekst[0].top + .195 * em;
+    const em = s.em, u = em * 4.1 / 1000, mx = (tekst[0].left + tekst[0].right) / 2, my = tekst[0].top + .195 * em;
     const plekken = [[-490, -100, 104], [130, -104, 92], [-270, -112, 84], [500, -98, 104], [-80, -110, 82], [320, -112, 86]];
     const kleur = [['#c79a4a', '#e6cf9f'], ['#5877b3', '#a9bbdc'], ['#b5a883', '#e0dacb'], ['#b9813c', '#e3b45c']];
     x.lineCap = 'round';

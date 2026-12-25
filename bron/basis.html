@@ -14,11 +14,13 @@
 html,body{height:100%;background:#000;overflow:hidden}
 #val{position:fixed;left:0;top:0;width:100%;height:100%}
 #klok{position:fixed;left:50%;top:50%;white-space:nowrap;text-align:center;font-family:Outfit,Reserve,sans-serif;font-variant-numeric:tabular-nums;color:#ddd8d0;will-change:transform}
-#tijd,.laag{font-size:18vw;font-size:min(18vw,36vh)}
+/* alles schaalt mee met de lettergrootte van #klok. Gewone dag: cijfers bijna schermbreed. Met tekening: de tekening loopt van kant tot kant */
+#klok{font-size:23.4vw;font-size:min(23.4vw,50vh);transform:translate(-50%,-50%)}
+#klok.vol{font-size:19.7vw;font-size:min(19.7vw,34.2vh);transform:translate(-50%,-.634em)}
 #tijd{margin-top:-.195em;font-weight:600;line-height:1.05}
-#datum{font-size:min(4.4vw,8.8vh);font-weight:500;line-height:1.25;opacity:.75}
+#datum{font-size:.244em;font-weight:500;line-height:1.25;opacity:.75}
 #datum,#melding{width:-webkit-fit-content;width:fit-content;margin:0 auto}
-#melding{height:1.3em;font-size:min(3.4vw,6.8vh);font-weight:400;line-height:1.3;margin-top:.5em;max-width:15em;white-space:normal}
+#melding{height:1.3em;font-size:.189em;font-weight:400;line-height:1.3;margin-top:.5em;max-width:15em;white-space:normal}
 #melding:empty{display:none}
 /* los van de tekst geplaatst, dus het decor duwt de klok niet weg. 4,1em = 1000 maten, y 0 = bovenkant van de cijfers */
 .laag{position:absolute;left:50%;top:-.82em;margin-left:-2.542em;width:5.084em;height:2.952em;overflow:visible;pointer-events:none;will-change:transform;stroke-linecap:round;stroke-linejoin:round}
@@ -170,7 +172,10 @@ function beweeg(t, helft) {                    // per beeld om en om de helft: 1
 }
 
 let tekst = [];                                // waar tijd, datum en melding nu staan
-function meetTekst() { tekst = [el('tijd'), el('datum')].concat(Array.from(el('melding').children)).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
+let maat = 0;                                  // lettergrootte van de klok in beeldpunten
+function meetTekst() {
+  maat = parseFloat(getComputedStyle(el('klok')).fontSize);
+  tekst = [el('tijd'), el('datum')].concat(Array.from(el('melding').children)).map(e => e.getBoundingClientRect()).filter(r => r.width && r.height); }
 function vrij(x, y, ruim) {                    // 0 = op of tegen de tekst, 1 = er ruim vandaan: zo loopt niets door de letters
   let v = 1;
   for (let i = 0; i < tekst.length; i++) {
@@ -224,24 +229,13 @@ function teken(t) {
   if (!lucht && !levend.length) { loopt = false; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); return; }
   requestAnimationFrame(teken);
   if (t - laatst < 40) return;                 // 25 beelden per seconde is genoeg
-  const s = { t, dt: Math.min(.1, (t - laatst) / 1000), b: innerWidth, h: innerHeight }, q = Math.min(1.5, devicePixelRatio || 1);
+  const s = { t, dt: Math.min(.1, (t - laatst) / 1000), b: innerWidth, h: innerHeight, em: maat }, q = Math.min(1.5, devicePixelRatio || 1);
   laatst = t; beeld++;
   beweeg(t, beeld % 2);
-  if (beeld % 25 === 1) meetTekst();
+  if (beeld % 25 === 1 || !maat) { meetTekst(); s.em = maat; }
   if (c.width !== Math.round(s.b * q) || c.height !== Math.round(s.h * q)) { c.width = Math.round(s.b * q); c.height = Math.round(s.h * q); }
   x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, s.b, s.h);
   if (lucht) th.lucht(x, s);
-}
-
-/* ===== Tegen inbranden: de klok staat in het midden en schuift daar heel langzaam een klein stukje omheen ===== */
-const RUIMTE = .035;                // hoe ver van het midden, als deel van het scherm
-const heenWeer = f => { f %= 1; return f < .5 ? f * 4 - 1 : 3 - f * 4; };   // -1 tot 1
-function plek(min) {
-  const k = el('klok'), em = Math.min(innerWidth * .18, innerHeight * .36), ry = innerHeight * RUIMTE;
-  // op een laag scherm minder ver omhoog, zodat de bovenkant van de tekening in beeld blijft
-  const boven = nuThema && nuThema.decor ? innerHeight / 2 - k.offsetHeight / 2 - .785 * em - 3 : ry, hoogst = -Math.min(ry, boven);
-  const x = heenWeer(min / 94) * innerWidth * RUIMTE, y = hoogst + (heenWeer(min / 58) + 1) / 2 * (ry - hoogst);
-  return `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
 }
 
 /* ===== Tikken ===== */
@@ -264,16 +258,15 @@ function tik(direct) {
   el('melding').innerHTML = ''; regels.forEach(r => { const e = document.createElement('div'); e.textContent = r; el('melding').appendChild(e); });
   if (naam !== vorigeNaam) {
     vorigeNaam = naam; nuThema = THEMA[naam] || null;
+    k.className = nuThema && nuThema.decor ? 'vol' : '';
     maakDecor(nuThema);
     k.style.color = nuThema ? nuThema.tijd : ''; el('melding').style.color = nuThema ? nuThema.tekst : '';
     if (!loopt) { loopt = true; requestAnimationFrame(teken); }
   }
 
-  const min = Math.floor((d - d.getTimezoneOffset() * 6e4) / 6e4), licht = u >= NACHT_VAN || u < NACHT_TOT ? NACHT : DAG;
-  if (direct === true) { k.style.transition = 'none'; k.style.transform = plek(min); k.offsetWidth; }
-  k.style.transition = 'transform 60s linear, opacity 20s linear';
+  const licht = u >= NACHT_VAN || u < NACHT_TOT ? NACHT : DAG;
+  k.style.transition = 'opacity 20s linear';
   k.style.opacity = el('val').style.opacity = licht;
-  k.style.transform = plek(min + 1);
 }
 tik(true);
 setInterval(tik, 200);
