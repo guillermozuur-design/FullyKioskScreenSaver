@@ -1,119 +1,223 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="nl">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Responsive Clock and Date</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,100..900;1,100..900&family=Outfit:wght@100..900&display=swap" rel="stylesheet">
-    <style>
-        body {
-            background-color: black;
-            color: white;
-            font-family: "Outfit", sans-serif;
-            font-optical-sizing: auto;
-            font-style: normal;
-            display: flex;
-            flex-direction: column;
-            justify-content: center;
-            align-items: center;
-            height: 100vh;
-            margin: 0;
-        }
-        .clock {
-            font-size: 13vw; /* Font size scales with viewport width */
-            margin-bottom: 0rem;
-            font-weight: 600;
-            font-variant-numeric: tabular-nums;
-        }
-        .date {
-            font-size: 5vw; /* Font size scales with viewport width */
-            font-weight: 600;
-        }
-
-        .wlr {
-            font-family: "Outfit", sans-serif!important;
-            font-optical-sizing: auto;
-            font-style: normal;
-            font-weight: 600;
-            position: absolute;
-            top: 15px;
-            right: 20px;
-        }
-    </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Klok</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:#000;overflow:hidden}
+#val{position:fixed;inset:0;width:100%;height:100%}
+#klok{position:fixed;left:50%;top:50%;white-space:nowrap;text-align:center;font-family:Outfit,sans-serif;font-variant-numeric:tabular-nums;color:#ddd8d0;will-change:transform}
+#tijd{font-size:min(18vw,36vh);font-weight:600;line-height:1.05}
+#datum{font-size:min(4.4vw,8.8vh);font-weight:500;line-height:1.25;opacity:.75}
+#melding{font-size:min(3.4vw,6.8vh);font-weight:400;line-height:1.3;margin-top:.5em}
+#melding:empty,#slinger:empty{display:none}
+#slinger{display:block;width:100%;height:auto;margin-bottom:-1vw}
+#slinger .gloei{animation:gloei 7s ease-in-out infinite}
+@keyframes gloei{0%,100%{opacity:1}50%{opacity:.35}}
+</style>
 </head>
 <body>
-    <!-- Visit This URL https://sharpweather.com/widget/r/#c=cbkg=rgb(69,90,100)&c=codd=rgb(84,110,122) and edit your Weather Widget. Else, if you don't want it, delete or comment out this weather block. -->
+<canvas id="val"></canvas>
+<div id="klok">
+  <svg id="slinger" viewBox="0 0 1000 105" aria-hidden="true"></svg>
+  <div id="tijd"></div><div id="datum"></div><div id="melding"></div>
+</div>
+<script>
+/* ===== Instellingen ===== */
+const MELDING = '';                 // eigen tekst, gaat voor op de feestdagtekst. Leeg = geen eigen tekst
+const NACHT_VAN = 22, NACHT_TOT = 7;
+const DAG = .9, NACHT = .35;        // helderheid, 0 tot 1
 
-    <div class="wlr" id="id4f266a7b653b2" a='{"t":"r","v":"1.2","lang":"en","locs":[4253],"ssot":"c","sics":"ms","cbkg":"#000000","cfnt":"#FFFFFF","codd":"#000000","cont":"rgba(138,138,138,1)","eln":"bool","stof":"7","sfnt":"a"}'>Weather Data Source: <a href="https://sharpweather.com/weather_the_hague/30_days/">sharpweather.com/weather_the_hague/30_days/</a></div><script async src="https://static1.sharpweather.com/widgetjs/?id=id4f266a7b653b2"></script>
-    
-    <div class="clock" id="clock"></div>
-    <div class="date" id="date"></div>
+/* ===== Thema's =====
+   tijd: kleur van de klok, tekst: kleur van de melding, hang: vormen aan de slinger, kl: kleuren daarvan, val: wat er zacht valt */
+const ROOD = '#d9574a', GOUD = '#e3b45c', GROEN = '#5fa06c', WIT = '#e0dacb', BLAUW = '#5f86c4', ORANJE = '#e08a3c', ROZE = '#d98aa0', PAARS = '#9a7bc0';
+const THEMA = {
+  nieuwjaar:  { tijd: '#e6cf9f', tekst: GOUD, hang: ['ster'], kl: [GOUD, WIT], val: 'confetti' },
+  koningen:   { tijd: '#e6cf9f', tekst: GOUD, hang: ['ster', 'kroon'], kl: [GOUD, GOUD, WIT] },
+  valentijn:  { tijd: '#e3bcc2', tekst: ROOD, hang: ['hart'], kl: [ROOD, ROZE], val: 'hart' },
+  carnaval:   { tijd: '#ddd8d0', tekst: GOUD, hang: ['vlag'], kl: [ROOD, GOUD, GROEN], val: 'confetti' },
+  vrouwen:    { tijd: '#d3c6e2', tekst: PAARS, hang: ['bloem'], kl: [PAARS, WIT] },
+  maan:       { tijd: '#dccfa6', tekst: GOUD, hang: ['maan', 'lampion', 'ster'], kl: [GOUD, GROEN, WIT] },
+  april:      { tijd: '#c2d6b4', tekst: GROEN, hang: ['vis'], kl: [GROEN, GOUD, BLAUW] },
+  stil:       { tijd: '#c9c6c0', tekst: '#c9c6c0' },
+  pasen:      { tijd: '#e3dca8', tekst: GOUD, hang: ['ei'], kl: [GOUD, ROZE, GROEN, BLAUW], val: 'blad' },
+  koning:     { tijd: '#e8a25c', tekst: ORANJE, hang: ['vlag'], kl: [ORANJE, ROOD, WIT, BLAUW], val: 'confetti' },
+  vrijheid:   { tijd: '#ddd8d0', tekst: WIT, hang: ['vlag'], kl: [ROOD, WIT, BLAUW] },
+  moeder:     { tijd: '#e3c2ca', tekst: ROZE, hang: ['bloem'], kl: [ROZE, WIT, ROOD], val: 'blad' },
+  lente:      { tijd: '#d5dcc4', tekst: GROEN, hang: ['bloem'], kl: [WIT, GOUD] },
+  vader:      { tijd: '#bccbe0', tekst: BLAUW, hang: ['strik'], kl: [BLAUW, WIT, GOUD] },
+  ketikoti:   { tijd: '#ddd0a8', tekst: GOUD, hang: ['vlag'], kl: [GROEN, WIT, ROOD, GOUD] },
+  prins:      { tijd: '#e8b070', tekst: ORANJE, hang: ['kroon'], kl: [GOUD, ORANJE] },
+  dieren:     { tijd: '#dac7b0', tekst: '#c79a6b', hang: ['poot'], kl: ['#c79a6b', WIT] },
+  halloween:  { tijd: '#e39a55', tekst: ORANJE, hang: ['pompoen'], kl: [ORANJE] },
+  maarten:    { tijd: '#e6c489', tekst: ORANJE, hang: ['lampion'], kl: [ORANJE, ROOD, GOUD, GROEN] },
+  sint:       { tijd: '#e6cf9f', tekst: ROOD, hang: ['mijter', 'pakje'], kl: [ROOD, GOUD, ROOD, PAARS], val: 'noot' },
+  kerst:      { tijd: '#e6cf9f', tekst: '#e0705f', hang: ['lamp'], kl: [ROOD, GOUD, GROEN, WIT], val: 'sneeuw' }
+};
 
-    <script>
-        function updateTime() {
-            const now = new Date();
-            const hours = String(now.getHours()).padStart(2, '0');
-            const minutes = String(now.getMinutes()).padStart(2, '0');
-            const seconds = String(now.getSeconds()).padStart(2, '0');
-            //// Croatian
-            //const days = ['Nedjelja', 'Ponedjeljak', 'Utorak', 'Srijeda', 'Četvrtak', 'Petak', 'Subota'];
-            //// English
-            // const days = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
-            //// Spanish
-            // const days = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
-            //// French
-            // const days = ['Dimanche', 'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi'];
-            //// German
-            // const days = ['Sonntag', 'Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag'];
-            //// Italian
-            // const days = ['Domenica', 'Lunedì', 'Martedì', 'Mercoledì', 'Giovedì', 'Venerdì', 'Sabato'];
-            //// Portuguese
-            // const days = ['Domingo', 'Segunda-feira', 'Terça-feira', 'Quarta-feira', 'Quinta-feira', 'Sexta-feira', 'Sábado'];
-            //// Dutch
-            const days = ['Zondag', 'Maandag', 'Dinsdag', 'Woensdag', 'Donderdag', 'Vrijdag', 'Zaterdag'];
-            //// Russian
-            // const days = ['Воскресенье', 'Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота'];
-            //// Chinese (Simplified)
-            // const days = ['星期日', '星期一', '星期二', '星期三', '星期四', '星期五', '星期六'];
-            //// Japanese
-            // const days = ['日曜日', '月曜日', '火曜日', '水曜日', '木曜日', '金曜日', '土曜日'];
-            //// Arabic
-            // const days = ['الأحد', 'الاثنين', 'الثلاثاء', 'الأربعاء', 'الخميس', 'الجمعة', 'السبت'];
-            //// Hindi
-            // const days = ['रविवार', 'सोमवार', 'मंगलवार', 'बुधवार', 'गुरुवार', 'शुक्रवार', 'शनिवार'];
-            //// Greek
-            // const days = ['Κυριακή', 'Δευτέρα', 'Τρίτη', 'Τετάρτη', 'Πέμπτη', 'Παρασκευή', 'Σάββατο'];
-            const day = days[now.getDay()];
-            const date = now.toLocaleDateString('de-DE');
+/* ===== Kalender: verschuivende dagen worden uitgerekend ===== */
+function pasen(j) {
+  const a = j % 19, b = j / 100 | 0, c = j % 100, d = b / 4 | 0, e = b % 4, f = (b + 8) / 25 | 0, g = (b - f + 1) / 3 | 0;
+  const h = (19 * a + b - d - g + 15) % 30, i = c / 4 | 0, k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = (a + 11 * h + 22 * l) / 451 | 0;
+  const n = h + l - 7 * m + 114;
+  return new Date(j, (n / 31 | 0) - 1, n % 31 + 1);
+}
+// n-de weekdag (0 = zondag) van een maand
+const nde = (j, m, w, n) => 1 + (w - new Date(j, m - 1, 1).getDay() + 7) % 7 + (n - 1) * 7;
+function islam(d) {                  // [maand, dag]; kan in werkelijkheid een dag schelen
+  try {
+    const p = new Intl.DateTimeFormat('en-u-ca-islamic-umalqura-nu-latn', { month: 'numeric', day: 'numeric' }).formatToParts(d);
+    return ['month', 'day'].map(t => +p.find(x => x.type === t).value);
+  } catch (e) { return [0, 0]; }
+}
+function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag op deze datum
+  const j = datum.getFullYear(), m = datum.getMonth() + 1, d = datum.getDate(), uit = [];
+  const na = Math.round((new Date(j, m - 1, d, 12) - new Date(+pasen(j) + 432e5)) / 864e5);   // dagen na Pasen
+  const op = (mm, van, tot, thema, tekst) => { if (m === mm && d >= van && d <= tot) uit.push([thema, tekst]); };
+  const p = (van, tot, thema, tekst) => { if (na >= van && na <= tot) uit.push([thema, tekst]); };
 
-            document.getElementById('clock').textContent = `${hours}:${minutes}:${seconds}`;
-            document.getElementById('date').textContent = `${day}, ${date}`;
-        }
+  if (m === 5 && d === 4) return [['stil', 'Wij herdenken']];    // altijd alleen en zonder versiering
 
-        function toggleClockMargin() {
-            const clockElement = document.querySelector('.clock');
-            if (clockElement.style.marginBottom === '4rem') {
-                clockElement.style.marginBottom = '0rem';
-            } else {
-                clockElement.style.marginBottom = '4rem';
-            }
-        }
+  op(1, 1, 5, 'nieuwjaar', 'Gelukkig nieuwjaar');
+  op(1, 6, 6, 'koningen', 'Driekoningen');
+  op(2, 14, 14, 'valentijn', 'Fijne Valentijnsdag');
+  p(-49, -47, 'carnaval', 'Fijne carnaval');
+  op(3, 8, 8, 'vrouwen', 'Internationale Vrouwendag');
+  op(4, 1, 1, 'april', '1 april');
+  p(-2, -2, 'stil', 'Goede Vrijdag');
+  p(-1, 1, 'pasen', 'Vrolijk Pasen');
+  const kd = new Date(j, 3, 27).getDay() === 0 ? 26 : 27;        // op zondag een dag eerder
+  op(4, kd, kd, 'koning', 'Fijne Koningsdag');
+  op(5, 5, 5, 'vrijheid', 'Fijne Bevrijdingsdag');
+  const md = nde(j, 5, 0, 2); op(5, md, md, 'moeder', 'Fijne Moederdag');
+  p(39, 39, 'lente', 'Fijne Hemelvaartsdag');
+  p(49, 50, 'lente', 'Fijne Pinksteren');
+  const vd = nde(j, 6, 0, 3); op(6, vd, vd, 'vader', 'Fijne Vaderdag');
+  op(7, 1, 1, 'ketikoti', 'Keti Koti');
+  const pd = nde(j, 9, 2, 3); op(9, pd, pd, 'prins', 'Prinsjesdag');
+  op(10, 4, 4, 'dieren', 'Dierendag');
+  op(10, 25, 31, 'halloween', 'Happy Halloween');
+  op(11, 11, 11, 'maarten', 'Sint-Maarten');
+  op(12, 1, 5, 'sint', d === 5 ? 'Fijne pakjesavond' : 'Bijna pakjesavond');
+  op(12, 6, 26, 'kerst', 'Fijne kerstdagen');
+  op(12, 27, 31, 'kerst', 'Fijne jaarwisseling');
+  const [im, id] = islam(new Date(j, m - 1, d, 12));
+  if (im === 10 && id === 1) uit.push(['maan', 'Fijn Suikerfeest']);
+  if (im === 12 && id === 10) uit.push(['maan', 'Fijn Offerfeest']);
+  return uit;
+}
 
-        function toggleWeatherPosition() {
-            const weatherElement = document.querySelector('.wlr');
-            if (weatherElement.style.top === '25px') {
-                weatherElement.style.top = '15px';
-            } else {
-                weatherElement.style.top = '25px';
-            }
-        }
+/* ===== Vormen aan de slinger ===== */
+const HART = 'M0 32C-20 17-15 3-7 3-3 3 0 6 0 9 0 6 3 3 7 3 15 3 20 17 0 32z';
+const VORM = {
+  lamp: c => `<rect x="-3" y="-1" width="6" height="8" fill="#4b5148"/><ellipse cy="17" rx="7" ry="11" fill="${c}"/>`,
+  vlag: c => `<path d="M-19 0H19L0 34z" fill="${c}"/>`,
+  hart: c => `<path d="${HART}" fill="${c}"/>`,
+  ster: c => `<path d="M0 3L4 14H16L6.500 21 10 32 0 25-10 32-6.500 21-16 14H-4z" fill="${c}"/>`,
+  ei: c => `<ellipse cy="19" rx="12" ry="16" fill="${c}"/><path d="M-11 20l5-5 6 5 6-5 5 5" fill="none" stroke="#000" stroke-width="2.500"/>`,
+  bloem: c => [0, 1, 2, 3, 4].map(i => `<circle cx="${8 * Math.sin(i * 1.2566)}" cy="${18 - 8 * Math.cos(i * 1.2566)}" r="6.500" fill="${c}"/>`).join('') + '<circle cy="18" r="4.500" fill="#8a6428"/>',
+  lampion: c => `<rect x="-6" y="1" width="12" height="4" fill="#6d6353"/><ellipse cy="18" rx="15" ry="13" fill="${c}"/><path d="M0 5V31M-7 6.500Q-13 18-7 29.500M7 6.500Q13 18 7 29.500" fill="none" stroke="#000" stroke-opacity=".45" stroke-width="1.500"/><rect x="-6" y="31" width="12" height="4" fill="#6d6353"/>`,
+  maan: c => `<path d="M7 4A15 15 0 1 0 14 25 12 12 0 0 1 7 4z" fill="${c}"/>`,
+  kroon: c => `<path d="M-15 30L-17 9-8 18 0 5 8 18 17 9 15 30z" fill="${c}"/>`,
+  vis: c => `<path d="M0 2C10 10 9 20 2 26L9 35H-9L-2 26C-9 20-10 10 0 2z" fill="${c}"/><circle cx="2" cy="10" r="1.800"/>`,
+  strik: c => `<path d="M-4 2H4L5.500 8 9 27 0 36-9 27-5.500 8z" fill="${c}"/><path d="M-5.500 9H5.500" stroke="#000" stroke-width="1.500"/>`,
+  poot: c => `<ellipse cy="25" rx="9" ry="7.500" fill="${c}"/>` + [[-12, 16], [-4.500, 9], [4.500, 9], [12, 16]].map(q => `<ellipse cx="${q[0]}" cy="${q[1]}" rx="3.600" ry="5" fill="${c}"/>`).join(''),
+  pompoen: c => `<rect x="-2" y="1" width="4" height="8" fill="#5b7a4c"/><ellipse cy="20" rx="17" ry="13" fill="${c}"/><path d="M-9 17l3.500-5 3.500 5zM2 17l3.500-5 3.500 5zM-10 22Q0 33 10 22L5 24 2 22-2 24-5 22z"/>`,
+  mijter: c => `<path d="M-12 34V15Q-8 7 0 1 8 7 12 15V34z" fill="${c}"/><path d="M0 9V28M-6 17H6" stroke="${GOUD}" stroke-width="3"/>`,
+  pakje: c => `<rect x="-13" y="9" width="26" height="24" fill="${c}"/><path d="M0 9V33M-13 21H13M0 9Q-10 0-8 7T0 9Q10 0 8 7T0 9" fill="none" stroke="#e0dacb" stroke-width="2.500"/>`
+};
+const el = id => document.getElementById(id), p2 = n => String(n).padStart(2, '0');
+function maakSlinger(t) {
+  if (!t || !t.hang) { el('slinger').innerHTML = ''; return; }
+  const B = 1000 / 3; let draad = 'M0 8', uit = '';
+  for (let b = 0; b < 3; b++) {
+    draad += ` Q${(b + .5) * B} 112 ${(b + 1) * B} 8`;
+    for (let i = 0; i < 6; i++) {
+      const f = (i + .5) / 6, n = b * 6 + i, hoek = t.hang[0] === 'vlag' ? Math.atan(208 * (1 - 2 * f) / B) * 57.3 : 0;
+      uit += `<g transform="translate(${((b + f) * B).toFixed(1)} ${(8 + 208 * f * (1 - f)).toFixed(1)}) rotate(${hoek.toFixed(1)})"><g ${/lamp/.test(t.hang[n % t.hang.length]) ? `class="gloei" style="animation-delay:-${(n * 2.7) % 7}s"` : ''}>${VORM[t.hang[n % t.hang.length]](t.kl[n % t.kl.length])}</g></g>`;
+    }
+  }
+  el('slinger').innerHTML = `<path d="${draad}" fill="none" stroke="#4b5148" stroke-width="2.5"/>${uit}`;
+}
 
-        setInterval(updateTime, 1000);
-        setInterval(toggleClockMargin, 5 * 60 * 1000); // Toggle margin every 5 minutes
-        // setInterval(toggleWeatherPosition, 5 * 60 * 1000); // Toggle margin every 5 minutes
-        updateTime(); // Initial call to display immediately
-    </script>
+/* ===== Wat er zacht valt ===== */
+const hartPad = new Path2D(HART);
+const vlok = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, f: Math.random() * 7 }));
+let laatst = 0, loopt = false, nuThema = null;
+function vallen(t) {
+  const soort = nuThema && nuThema.val, c = el('val'), x = c.getContext('2d');
+  if (!soort) { loopt = false; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); return; }
+  requestAnimationFrame(vallen);
+  if (t - laatst < 40) return;                 // 25 beelden per seconde is genoeg
+  const dt = Math.min(.1, (t - laatst) / 1000); laatst = t;
+  const q = Math.min(2, devicePixelRatio || 1), b = innerWidth, h = innerHeight;
+  if (c.width !== Math.round(b * q) || c.height !== Math.round(h * q)) { c.width = Math.round(b * q); c.height = Math.round(h * q); }
+  x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, b, h);
+  const aantal = soort === 'sneeuw' ? 45 : 22;
+  for (let i = 0; i < aantal; i++) {
+    const v = vlok[i];
+    v.y += dt * (.012 + v.r * .01);
+    if (v.y > 1.04) { v.y = -.04; v.x = Math.random(); }
+    x.save(); x.translate((v.x + Math.sin(t / 4000 + v.f) * .012) * b, v.y * h);
+    x.globalAlpha = .25 + v.r * .15; x.fillStyle = soort === 'sneeuw' ? '#8d959c' : soort === 'noot' ? '#9a6a3a' : nuThema.kl[i % nuThema.kl.length];
+    if (soort !== 'sneeuw') x.rotate(v.f + t / 5000 * (i % 2 ? 1 : -1));
+    if (soort === 'confetti') x.fillRect(-2 * v.r, -v.r, 4 * v.r, 2 * v.r);
+    else if (soort === 'hart') { x.scale(v.r * .18, v.r * .18); x.fill(hartPad); }
+    else {
+      x.beginPath();
+      if (soort === 'blad') { x.scale(1, .5); x.arc(0, 0, v.r * 2.4, 0, 7); } else x.arc(0, 0, soort === 'noot' ? v.r * 1.8 : v.r, 0, 7);
+      x.fill();
+    }
+    x.restore();
+  }
+}
+
+/* ===== Tegen inbranden: de klok staat in het midden en schuift daar heel langzaam een klein stukje omheen ===== */
+const RUIMTE = .035;                // hoe ver van het midden, als deel van het scherm
+const heenWeer = f => { f %= 1; return f < .5 ? f * 4 - 1 : 3 - f * 4; };   // -1 tot 1
+function plek(min) {
+  const x = heenWeer(min / 94) * innerWidth * RUIMTE, y = heenWeer(min / 58) * innerHeight * RUIMTE;
+  return `translate(-50%,-50%) translate3d(${x.toFixed(1)}px,${y.toFixed(1)}px,0)`;
+}
+
+/* ===== Tikken ===== */
+// Voor controle: ?t=2027-02-14T14:30 toont een andere datum en tijd
+const proef = new URLSearchParams(location.search).get('t');
+const verschil = proef ? new Date(proef) - Date.now() : 0;
+let vorige = '', vorigeNaam = null;
+function tik(direct) {
+  const d = new Date(Date.now() + verschil), u = d.getHours(), hm = p2(u) + ':' + p2(d.getMinutes()), k = el('klok');
+  const hms = hm + ':' + p2(d.getSeconds());
+  if (el('tijd').textContent !== hms) el('tijd').textContent = hms;
+  if (direct !== true && hm === vorige) return;
+  vorige = hm;
+  const s = d.toLocaleDateString('nl-NL', { weekday: 'long', day: 'numeric', month: 'long' });
+  el('datum').textContent = s[0].toUpperCase() + s.slice(1);
+
+  const lijst = feesten(d), naam = lijst.length ? lijst[0][0] : '';
+  el('melding').textContent = MELDING || lijst.map(f => f[1]).join(' · ');
+  if (naam !== vorigeNaam) {
+    vorigeNaam = naam; nuThema = THEMA[naam] || null;
+    maakSlinger(nuThema);
+    k.style.color = nuThema ? nuThema.tijd : ''; el('melding').style.color = nuThema ? nuThema.tekst : '';
+    if (!loopt) { loopt = true; requestAnimationFrame(vallen); }
+  }
+
+  const min = Math.floor((d - d.getTimezoneOffset() * 6e4) / 6e4), licht = u >= NACHT_VAN || u < NACHT_TOT ? NACHT : DAG;
+  if (direct === true) { k.style.transition = 'none'; k.style.transform = plek(min); k.offsetWidth; }
+  k.style.transition = 'transform 60s linear, opacity 20s linear';
+  k.style.opacity = el('val').style.opacity = licht;
+  k.style.transform = plek(min + 1);
+}
+tik(true);
+setInterval(tik, 200);
+addEventListener('resize', () => tik(true));
+if (document.fonts) document.fonts.ready.then(() => tik(true));
+</script>
 </body>
 </html>
