@@ -7,7 +7,7 @@ Voor een Samsung Galaxy Tab A9 (SM-X110, 1340x800, lcd), liggend, in Fully Kiosk
 2. Klok, datum en melding staan vast in het midden en verschuiven niet. Het beeld loopt van de linker- tot de rechterkant.
 3. Geen weerbericht.
 4. Een melding onder de datum.
-5. Elke feestdag heeft een eigen thema dat vanzelf op datum aan en uit gaat, het hele jaar door.
+5. Elke feestdag heeft een eigen thema dat vanzelf op datum aan en uit gaat, het hele jaar door. Alleen feesten die in Nederland algemeen gevierd worden; dus geen Suikerfeest, Offerfeest, Keti Koti, Divali of Chinees Nieuwjaar.
 6. Alle thema's zijn even rijk. Kerst heeft sterren en is de maatstaf.
 
 ## Beeld
@@ -29,5 +29,5 @@ Voor een Samsung Galaxy Tab A9 (SM-X110, 1340x800, lcd), liggend, in Fully Kiosk
 18. Niets valt buiten beeld op 1340x800, 1005x600, 1195x714 en 1340x752 (met een balk in beeld). Staand blijft het heel.
 19. Hoogstens ongeveer 25 beelden per seconde. Geen fouten in de console. Werkt door zonder internet.
 20. Om middernacht wisselen datum en thema vanzelf, zonder herladen.
-21. Verschuivende dagen worden uitgerekend. Vallen twee feestdagen samen, dan staan beide teksten er, elk op een eigen regel, en wisselen de thema's elk uur. De aanloop naar Halloween wijkt voor Divali.
+21. Verschuivende dagen worden uitgerekend. Vallen twee feestdagen samen, dan staan beide teksten er, elk op een eigen regel, en wisselen de thema's elk uur.
 22. `?t=2027-02-14T14:30` toont een andere datum, voor controle.

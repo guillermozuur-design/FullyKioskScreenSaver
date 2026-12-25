@@ -48,12 +48,9 @@ const ROOD = '#d9574a', GOUD = '#e3b45c', GROEN = '#5fa06c', WIT = '#e0dacb', BL
 const THEMA = {
   nieuwjaar:  { tijd: '#e6cf9f', tekst: GOUD },
   koningen:   { tijd: '#e6cf9f', tekst: GOUD },
-  chinees:    { tijd: '#e6c08f', tekst: ROOD },
   valentijn:  { tijd: '#e3bcc2', tekst: ROOD },
   carnaval:   { tijd: '#ddd8d0', tekst: GOUD },
   vrouwen:    { tijd: '#d3c6e2', tekst: PAARS },
-  suiker:     { tijd: '#dccfa6', tekst: GOUD },
-  offer:      { tijd: '#cfd8bd', tekst: GROEN },
   april:      { tijd: '#c2d6b4', tekst: GROEN },
   stil:       { tijd: '#c9c6c0', tekst: '#c9c6c0' },
   pasen:      { tijd: '#e3dca8', tekst: GOUD },
@@ -64,11 +61,9 @@ const THEMA = {
   pinksteren: { tijd: '#e6d6c4', tekst: ROOD },
   vader:      { tijd: '#bccbe0', tekst: BLAUW },
   veteranen:  { tijd: '#d5d8cf', tekst: WIT },
-  ketikoti:   { tijd: '#ddd0a8', tekst: GOUD },
   prins:      { tijd: '#e8b070', tekst: ORANJE },
   dieren:     { tijd: '#dac7b0', tekst: '#c79a6b' },
   halloween:  { tijd: '#e39a55', tekst: ORANJE },
-  divali:     { tijd: '#e8bd80', tekst: GOUD },
   maarten:    { tijd: '#e6c489', tekst: ORANJE },
   sint:       { tijd: '#e6cf9f', tekst: ROOD },
   kerst:      { tijd: '#e6cf9f', tekst: '#e0705f' }
@@ -83,15 +78,6 @@ function pasen(j) {
 }
 // n-de weekdag (0 = zondag) van een maand
 const nde = (j, m, w, n) => 1 + (w - new Date(j, m - 1, 1).getDay() + 7) % 7 + (n - 1) * 7;
-// Deze twee zijn niet betrouwbaar uit te rekenen (jaar-maand-dag): na 2032 aanvullen
-const CHINEES = ['2027-2-6', '2028-1-26', '2029-2-13', '2030-2-3', '2031-1-23', '2032-2-11'];
-const DIVALI = ['2027-10-29', '2028-10-17', '2029-11-5', '2030-10-26', '2031-11-14', '2032-11-2'];
-function maanKalender(soort, d) {    // [maand, dag] in een andere kalender; islamitische dagen kunnen in werkelijkheid een dag schelen
-  try {
-    const p = new Intl.DateTimeFormat('en-u-ca-' + soort + '-nu-latn', { month: 'numeric', day: 'numeric' }).formatToParts(d);
-    return ['month', 'day'].map(t => +p.find(x => x.type === t).value);
-  } catch (e) { return [0, 0]; }
-}
 function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag op deze datum
   const j = datum.getFullYear(), m = datum.getMonth() + 1, d = datum.getDate(), uit = [];
   const na = Math.round((new Date(j, m - 1, d, 12) - new Date(+pasen(j) + 432e5)) / 864e5);   // dagen na Pasen
@@ -117,12 +103,9 @@ function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag 
   const vd = nde(j, 6, 0, 3); op(6, vd, vd, 'vader', 'Fijne Vaderdag');
   const ve = 30 - new Date(j, 5, 30).getDay() - 1 + (new Date(j, 5, 30).getDay() === 6 ? 7 : 0);   // laatste zaterdag van juni
   op(6, ve, ve, 'veteranen', 'Veteranendag');
-  op(7, 1, 1, 'ketikoti', 'Fijne Keti Koti');
   const pd = nde(j, 9, 2, 3); op(9, pd, pd, 'prins', 'Fijne Prinsjesdag');
   op(10, 4, 4, 'dieren', 'Fijne Dierendag');
-  const divali = DIVALI.indexOf(j + '-' + m + '-' + d) >= 0;
-  if (divali) uit.push(['divali', 'Fijne Divali']);
-  if (!divali || d === 31) op(10, 25, 31, 'halloween', 'Happy Halloween');   // de aanloop naar Halloween wijkt voor Divali
+  op(10, 25, 31, 'halloween', 'Happy Halloween');
   op(11, 11, 11, 'maarten', 'Fijne Sint-Maarten');
   const inn = 12 + (6 - new Date(j, 10, 12).getDay() + 7) % 7;      // intocht: eerste zaterdag na 11 november
   op(11, inn, inn, 'sint', 'Sinterklaas is in het land');
@@ -130,10 +113,6 @@ function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag 
   op(12, 6, 26, 'kerst', 'Fijne kerstdagen');
   op(12, 27, 30, 'kerst', 'Fijne jaarwisseling');
   op(12, 31, 31, 'nieuwjaar', 'Fijne jaarwisseling');
-  const [im, id] = maanKalender('islamic-umalqura', new Date(j, m - 1, d, 12));
-  if (im === 10 && id === 1) uit.push(['suiker', 'Fijn Suikerfeest']);
-  if (im === 12 && id === 10) uit.push(['offer', 'Fijn Offerfeest']);
-  if (CHINEES.indexOf(j + '-' + m + '-' + d) >= 0) uit.push(['chinees', 'Gelukkig Chinees Nieuwjaar']);
   return uit;
 }
 
@@ -339,52 +318,6 @@ Object.assign(THEMA.carnaval, {
   }
 });
 
-/* --- Thema chinees: lampionnen aan lange koorden, een pruimentak die om de klok heen groeit, wolken --- */
-Object.assign(THEMA.chinees, {
-  decor() {
-    const rood = '#b8453a', diep = '#5e211c', goud = '#c79a4a', tak = '#6b4a38';
-    // lampion: bovenkant van de kap op 0,0; r = halve breedte
-    const lampion = (r, fase, plat) => {
-      const h = r * (plat || .82), y = 12 + h, k = r * .42;
-      let s = `<ellipse cy="${r1(y)}" rx="${r}" ry="${r1(h)}" fill="#240b09" stroke="${rood}" stroke-width="3.2"/>`;
-      s += leef(`g .25 9 ${fase}`, `<ellipse cy="${r1(y)}" rx="${r1(r * .5)}" ry="${r1(h * .8)}" fill="#6a2018"/>`);
-      s += [.34, .68].map(q => `<ellipse cy="${r1(y)}" rx="${r1(r * q)}" ry="${r1(h)}" fill="none" stroke="${rood}" stroke-width="2.2"/>`).join('') + lijn(`M0 12V${r1(y + h)}`, rood, 2.2);
-      const kap = q => vlak(`M${r1(-k)} ${q}h${r1(2 * k)}v9h${r1(-2 * k)}z`, '#4a3614', GOUD, 2.4);
-      const v = y + h, d = r * .95;
-      s += kap(4) + kap(r1(v - 3)) + lijn(`M0 4V-6`, goud, 2.4);
-      s += op(0, v + 6, leef(`z 4 7 ${fase}`, lijn(`M0 0V${r1(r * .3)}`, goud, 2.4) + `<circle cy="${r1(r * .3 + 5)}" r="5" fill="#000" stroke="${GOUD}" stroke-width="2.4"/>` + lijn(reeks(7, i => `M${r1((i - 3) * 1.1)} ${r1(r * .3 + 12)}Q${r1((i - 3) * 2.6)} ${r1(r * .3 + d * .5)} ${r1((i - 3) * 2.8)} ${r1(r * .3 + d - Math.abs(i - 3))}`), rood, 2.2) + lijn(`M-5 ${r1(r * .3 + 15)}h10`, GOUD, 3)));
-      return s;
-    };
-    const bloem = (x, y, r, hoek, soort) => {
-      const k = soort ? '#c98f92' : '#b0555a', v = soort ? '#3a1a1c' : '#401416';
-      return op(x, y, reeks(5, i => `<path transform="rotate(${i * 72})" d="M0-1C${r1(-r * .62)} ${r1(-r * .3)} ${r1(-r * .62)} ${r1(-r * 1.02)} 0 ${-r}C${r1(r * .62)} ${r1(-r * 1.02)} ${r1(r * .62)} ${r1(-r * .3)} 0-1Z" fill="${v}" stroke="${k}" stroke-width="2.4"/>`)
-        + lijn(reeks(10, i => { const a = i * .628 + .3, q = r * (i % 2 ? .52 : .4); return `M0 0L${r1(Math.cos(a) * q)} ${r1(Math.sin(a) * q)}`; }), '#8a6a34', 1.4) + reeks(10, i => { const a = i * .628 + .3, q = r * (i % 2 ? .55 : .43); return stip(Math.cos(a) * q, Math.sin(a) * q, 1.6, GOUD); }), hoek);
-    };
-    const knop = (x, y, r) => stip(x, y, r, '#8f3f42');
-    const krul = (x, y, r, z, w) => { let d = ''; for (let i = 0; i <= 26; i++) { const a = i / 26 * 9.6, q = r * (1 - i / 26 * .86); d += (i ? 'L' : 'M') + r1(x + z * -Math.cos(a) * q) + ' ' + r1(y - Math.sin(a) * q); } return d; };
-    // wolk met krullen: naar binnen gedraaide spiralen op een golvende voet
-    const wolk = (x, y, s, z) => op(x, y, `<g transform="scale(${z} 1)">` + vlak('M-52-12C-52-34-26-32-23-32-20-51 20-51 24-28 44-36 56-22 55-12V5H-34Q-54 4-52-12Z', '#000') + lijn(krul(-34, -12, 17, 1) + krul(0, -26, 24, 1) + krul(38, -13, 17, -1) + 'M-51-12Q-54 4-34 5H96Q118 4 128-6M55-13Q56 5 34 5M-74 13H60M-20 21H112', goud, 2.6 / s) + '</g>', 0, s);
-    let s = '';
-    // tak: dikke stam rechtsonder, steeds dunner naar linksboven
-    const stam = [[562, 472], [560, 430], [585, 350], [552, 262], [574, 170], [556, 70], [566, -20], [520, -88], [430, -112], [330, -96], [230, -128], [130, -118], [40, -146], [-60, -138]];
-    let links = [], rechts = [];
-    stam.forEach((p, i) => { const a = stam[Math.max(0, i - 1)], b = stam[Math.min(13, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]), w = 11 * (1 - i / 13.5) + 1; const nx = -(b[1] - a[1]) / l * w, ny = (b[0] - a[0]) / l * w; links.push([p[0] + nx, p[1] + ny]); rechts.unshift([p[0] - nx, p[1] - ny]); });
-    const vloei = (p, start) => p.slice(1).map((q, i) => { const a = p[i], v = p[Math.max(0, i - 1)], n = p[Math.min(p.length - 1, i + 2)]; return `C${r1(a[0] + (q[0] - v[0]) / 6)} ${r1(a[1] + (q[1] - v[1]) / 6)} ${r1(q[0] - (n[0] - a[0]) / 6)} ${r1(q[1] - (n[1] - a[1]) / 6)} ${r1(q[0])} ${r1(q[1])}`; }).join('');
-    s += lijn('M560 430Q520 400 478 408T400 372M585 350Q606 320 602 286M552 262Q520 236 476 246T412 226M430-112Q400-152 350-158T276-172M330-96Q296-62 250-60T176-44M130-118Q96-80 44-78M520-88Q560-120 596-126M478 408Q450 440 420 446M230-128Q200-160 160-166', tak, 4.5);
-    s += vlak('M' + links[0].map(r1).join(' ') + vloei(links) + 'L' + rechts[0].map(r1).join(' ') + vloei(rechts) + 'Z', '#1a100b', tak, 3);
-    s += lijn('M578 340Q566 306 560 280M566 158Q562 120 562 92M480-104Q440-110 410-106', '#43302a', 2.2);
-    [[400, 372, 24, 10, 1], [446, 396, 19, 50, 0], [520, 404, 25, 20, 0], [420, 446, 18, 0, 1], [412, 228, 21, 30, 0], [470, 246, 25, 5, 1], [585, 300, 20, 15, 0], [540, 300, 16, 60, 1], [556, 110, 23, 12, 1], [582, 40, 17, 40, 0], [545, -62, 25, 0, 0], [592, -126, 17, 20, 1], [470, -122, 18, 33, 1], [350, -156, 24, 8, 0], [278, -170, 15, 50, 1], [384, -94, 22, 25, 1], [252, -64, 23, 0, 0], [180, -46, 16, 30, 1], [204, -126, 20, 14, 1], [100, -128, 22, 40, 0], [48, -80, 18, 10, 1], [-20, -146, 17, 22, 1]].forEach((b, i) => { s += i % 3 ? bloem(b[0], b[1], b[2], b[3], b[4]) : op(b[0], b[1], leef(`z 5 ${8 + i % 4} ${r1(i * 3.7 % 10) / 10}`, bloem(0, 0, b[2], b[3], b[4]))); });
-    s += knop(-60, -138, 6) + knop(-84, -140, 4) + knop(160, -166, 5) + knop(312, -170, 5) + knop(602, 284, 5) + knop(446, 236, 5) + knop(380, 356, 5) + knop(74, -140, 5);
-    s += lijn('M-60-138L-84-140', tak, 3);
-    // lampionnen links, op eigen hoogte
-    const hang = (x, y, r, fase, plat) => op(x, -190, leef(`z .7 13 ${fase}`, lijn(`M0 0V${y + 190}`, '#8a6a34', 2.2) + op(0, y + 190, lampion(r, fase, plat))));
-    s += hang(-508, 214, 74, 0) + hang(-586, -30, 22, .4, 1.1) + hang(-400, -142, 36, .7) + hang(-250, -168, 27, .2, 1.05);
-    s += op(0, 0, leef('d 5 0 15 0', wolk(-300, 474, .95, 1) + wolk(236, 476, .85, 1))) + op(0, 0, leef('d -5 0 17 .3', wolk(-20, 474, .95, -1))) + wolk(552, 476, .76, -1);
-    return s;
-  },
-  lucht(x, s) { sterren(x, s, 8, [GOUD]); vallen(x, s, 'blad', ['#8f4a4e', '#a87a7c', '#7a3034'], 26); }
-});
-
 /* --- Thema dieren: kat boven op de klok, hond die omhoog kijkt, vogels en konijn, wandelende pootafdrukken --- */
 Object.assign(THEMA.dieren, {
   decor() {
@@ -461,75 +394,6 @@ Object.assign(THEMA.dieren, {
     };
     loop(v => [-.04 + v * 1.1, .925 + .03 * Math.sin(v * 9)], 74, .35, '#a07a52', 17, 3.3);
     loop(v => [.6 - v * .66, .055 + .02 * Math.sin(v * 8)], 88, .12, '#8f8470', 12, 2.9);
-  }
-});
-
-/* --- Thema divali: de klok ligt in een grote rangoli, met diya-lampjes en goudsbloemen --- */
-Object.assign(THEMA.divali, {
-  decor() {
-    const goud = '#c0934a', oranje = '#c9702f', magenta = '#a83f74', roze = '#c4688f', klei = '#a35f3a', mos = '#5f7d4e', vlam = '#e6b159', teal = '#3f7d7d';
-    let s = '';
-    // de rand: een afgeronde rechthoekige lus op gelijke afstanden, met de richting naar buiten
-    const A = 566, B = 300, M = 160, e = 2 / 3.4, ruw = [];
-    for (let i = 0; i <= 1440; i++) { const a = i / 1440 * 6.283185 - 1.570796, c = Math.cos(a), q = Math.sin(a); ruw.push([A * Math.sign(c) * Math.pow(Math.abs(c), e), M + B * Math.sign(q) * Math.pow(Math.abs(q), e)]); }
-    const som = [0]; for (let i = 1; i <= 1440; i++) som.push(som[i - 1] + Math.hypot(ruw[i][0] - ruw[i - 1][0], ruw[i][1] - ruw[i - 1][1]));
-    const rand = u => { const w = (u % 1 + 1) % 1 * som[1440]; let i = 1; while (som[i] < w) i++; const p = ruw[i - 1], q = ruw[i], v = (w - som[i - 1]) / (som[i] - som[i - 1] || 1), h = Math.atan2(q[1] - p[1], q[0] - p[0]); return [p[0] + (q[0] - p[0]) * v, p[1] + (q[1] - p[1]) * v, h]; };
-    // onder de melding blijft de rand open, daar staan de lampjes; alles per soort in een pad, dat scheelt veel tekst
-    let open = .5; while (rand(open)[0] < 364) open -= .0005;
-    const stuk = v => rand(1 - open + v * 2 * open);
-    const zet = (aantal, af, start, vorm) => reeks(aantal, i => { const p = stuk((i + start) / aantal), c = Math.cos(p[2]), q = Math.sin(p[2]); return vorm.replace(/(-?[\d.]+) (-?[\d.]+)/g, (_, a, b) => { const X = +a, Y = +b - af; return r1(p[0] + X * c - Y * q) + ' ' + r1(p[1] + X * q + Y * c); }); });
-    const lus = af => 'M' + Array.from({ length: 121 }, (_, i) => { const p = stuk(i / 120); return r1(p[0] + Math.sin(p[2]) * af) + ' ' + r1(p[1] - Math.cos(p[2]) * af); }).join('L');
-    const blad = (b, h) => `M0 0C${-b} ${r1(-h * .3)} ${r1(-b * .8)} ${r1(-h * .75)} 0 ${-h}C${r1(b * .8)} ${r1(-h * .75)} ${b} ${r1(-h * .3)} 0 0Z`;
-    const N = 31, stippen = (aantal, af, start, k, w) => lijn(zet(aantal, af, start, 'M0 0L0.1 0'), k, w);
-    s += vlak(zet(N, 5, .75, blad(12, 26)), '#000', magenta, 2.4) + lijn(zet(N, 5, .75, 'M0 -4L0 -15'), roze, 2) + vlak(zet(N, 5, .25, blad(9, 20)), '#000', oranje, 2.4) + stippen(N, 14, .25, goud, 4)
-      + lijn(lus(3), goud, 2.6) + lijn(lus(-9), '#7a4a26', 1.8) + stippen(N * 2, -3, .5, goud, 5.2) + stippen(N * 2, -3, .02, teal, 3.6)
-      + lijn(zet(N * 2, -9, .5, 'M-19.6 0Q0 17 19.6 0'), magenta, 2.2) + stippen(N * 2, -23.5, .5, oranje, 4.4);
-
-    // goudsbloem: drie kransen gekartelde blaadjes
-    const krans = (r, k, d) => { let p = ''; for (let i = 0; i <= k; i++) { const a = (i + d) / k * 6.2832, c = [r * Math.cos(a), r * Math.sin(a)]; p += i ? `A${r1(r * 3.3 / k)} ${r1(r * 3.3 / k)} 0 0 1 ${r1(c[0])} ${r1(c[1])}` : `M${r1(c[0])} ${r1(c[1])}`; } return p + 'Z'; };
-    const bloemVol = (r, a, b) => vlak(krans(r, 11, 0), '#000', a, 2.2) + lijn(krans(r * .64, 8, .4), b, 1.9) + lijn(krans(r * .3, 5, .2), a, 1.8);
-    const mango = l => vlak(`M0 0C-9 ${r1(l * .35)} -6 ${r1(l * .75)} 0 ${l}C6 ${r1(l * .75)} 9 ${r1(l * .35)} 0 0Z`, '#000', mos, 2.2) + lijn(`M0 3V${r1(l * .82)}`, mos, 1.5);
-    // elke soort bloem staat er een keer in, de rest verwijst ernaar
-    s += '<defs>' + [[17, 0], [12.5, 0], [12.5, 1]].map((q, i) => `<g id="dv${i}">${bloemVol(q[0], q[1] ? goud : oranje, q[1] ? oranje : goud)}</g>`).join('') + `<g id="dvm">${mango(27)}</g></defs>`;
-    const bloem = i => `<use href="#dv${i}"/>`;
-    [0, 1].forEach(i => { const p = stuk(i); s += op(p[0], p[1], bloem(0)); });
-    // slinger van bloemen, mangoblad ertussen, in drie bogen onder de bovenrand
-    [-1, 0, 1].forEach(z => {
-      const w = 148, q = v => [z * 300 + v * w, -104 + 40 * (1 - v * v) + Math.abs(z * 300 + v * w) * .012];
-      const heel = 13;
-      for (let i = 0; i < heel - 1; i++) { const p = q((i + .5) / (heel - 1) * 2 - 1); if (i % 2) s += op(p[0], p[1] + 6, '<use href="#dvm"/>', -((i + .5) / (heel - 1) * 2 - 1) * 14); }
-      for (let i = 0; i < heel; i++) { const p = q(i / (heel - 1) * 2 - 1), eind = i === 0 || i === heel - 1; if (z > -1 && i === 0) continue; s += op(p[0], p[1], bloem(eind ? 0 : 1 + i % 2), i * 25); }
-    });
-
-    // diya: schaaltje van klei met tuit, kartelrand en vlam
-    const diya = (x, y, sch, fase, versier) => op(x, y,
-      vlak('M-62 -34C-56 -6 -30 0 0 0C34 0 58 -10 78 -40C60 -36 40 -30 0 -30C-32 -30 -50 -32 -62 -34Z', '#000', klei, 3)
-      + vlak('M-62 -34C-50 -46 -24 -48 4 -47C36 -46 60 -48 78 -40C62 -32 40 -28 0 -28C-34 -28 -52 -30 -62 -34Z', '#000', goud, 2.8)
-      + lijn('M-46 -36C-20 -42 30 -42 58 -40', '#6b4527', 2)
-      + (versier ? lijn('M-50 -21Q-42 -12 -34 -19Q-25 -9 -15 -17Q-6 -7 4 -17Q14 -8 24 -18Q34 -11 42 -21Q50 -15 57 -26', magenta, 2.3) + [-41, -24, -5, 14, 33, 49].map((q, i) => stip(q, [-23, -21, -20, -21, -23, -27][i], 2, goud)).join('') + vlak('M-20 0H22L27 8H-25Z', '#000', klei, 2.6) : '')
-      + lijn('M34 -40L66 -45', '#8b7a5c', 3)
-      + op(66, -44, leef(`z 4 ${4 + fase * 2} ${fase}`, leef(`g .62 ${3.4 + fase * 2} ${fase}`, vlak('M0 2C-14 -4 -15 -22 -6 -36C-3 -42 -1 -50 1 -58C5 -46 15 -34 14 -18C13 -6 8 0 0 2Z', oranje) + vlak('M0 0C-8 -4 -9 -16 -3 -26C0 -31 1 -35 2 -40C5 -30 9 -22 8 -13C7 -5 4 -1 0 0Z', vlam))))
-      , 0, sch);
-    // twee grote in de onderhoeken, een rij kleine in de opening onder de melding
-    s += diya(-440, 384, 1, .1, 1) + op(440, 384, op(0, 0, diya(0, 0, 1, .6, 1)).replace('scale(1)', 'scale(-1 1)'));
-    [[-275, .3], [-165, .8], [-55, .5], [55, .05], [165, .7], [275, .35]].forEach(q => { const p = [q[0], 492]; s += op(p[0], p[1], op(0, 0, diya(0, 0, .5, q[1])).replace('scale(1)', q[0] < 0 ? 'scale(-1 1)' : 'scale(1)')); });
-    // kleine rangoli-bloemen onder en naast de grote lampjes
-    const roosVol = (r, k1, k2) => reeks(8, i => op(0, 0, vlak(blad(r1(r * .3), r), '#000', i % 2 ? k1 : k2, 2.2), i * 45)) + `<circle r="${r1(r * .3)}" fill="#000" stroke="${goud}" stroke-width="2.2"/>` + stip(0, 0, 2.6, goud) + reeks(8, i => { const a = (i + .5) * .7854; return stip(Math.cos(a) * r * 1.02, Math.sin(a) * r * 1.02, 2, teal); });
-    s += `<defs><g id="dvr0">${roosVol(40, magenta, oranje)}</g><g id="dvr1">${roosVol(40, oranje, magenta)}</g></defs>`;
-    const roos = (x, y, r, i) => op(x, y, `<use href="#dvr${i}"/>`, 0, r / 40);
-    s += roos(-458, 246, 38, 0) + roos(458, 246, 38, 1)
-      + roos(-562, -142, 42, 1) + roos(562, -142, 42, 0) + roos(-562, 452, 42, 0) + roos(562, 452, 42, 1);
-    return s;
-  },
-  lucht(x, s) {                                // vonkjes stijgen langzaam op, zoals boven kaarsvlammen
-    const m = Math.min(s.b, s.h) / 800;
-    for (let i = 0; i < 38; i++) {
-      const f = s.t / 1000 / (17 + i % 7 * 3) + i * .618, n = Math.floor(f), u = f - n;
-      const px = (.02 + .96 * toeval(i * 17 + n * 3)) * s.b + Math.sin(u * 9 + i) * 14 * m, py = (1.02 - u * (.5 + .55 * toeval(i + 60))) * s.h, r = (1.1 + toeval(i + 30) * 1.7) * m;
-      x.globalAlpha = .75 * Math.sin(u * Math.PI) * (.65 + .35 * Math.sin(s.t / 500 + i * 3)) * vrij(px, py, 6);
-      if (x.globalAlpha < .02) continue;
-      x.fillStyle = [GOUD, ORANJE, '#c4688f'][i % 3]; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
-    }
   }
 });
 
@@ -757,75 +621,6 @@ Object.assign(THEMA.kerst, {
     return s;
   },
   lucht(x, s) { sterren(x, s, 18, [GOUD, '#a9a596', '#a9a596']); vallen(x, s, 'sneeuw', ['#8d959c'], 45); }
-});
-
-/* --- Thema ketikoti: verbroken ketting, banen pangistof, faya lobi --- */
-Object.assign(THEMA.ketikoti, {
-  decor() {
-    const RD = '#b34a3c', OR = '#cc7a3e', GD = '#c49a48', GR = '#5a8a62', WT = '#b5ac99', BL = '#52749e', IJ = '#8a867e', IJD = '#4c4a45', LOOF = '#4c7a5a', LOOFD = '#2c4a37';
-    // schakels: om en om plat en op zijn kant, langs een kromme van p0 via p1 naar p2
-    const plat = vlak('M-9 -11H9A11 11 0 0 1 9 11H-9A11 11 0 0 1 -9 -11Z', 'none', IJ, 6.4) + lijn('M-9 -12.6H9', '#b3aea3', 1.4), kant = lijn('M-12 0H12', '#6d6a63', 7) + lijn('M-11 -1.6H11', '#a29d92', 1.4);
-    const ketting = (p0, p1, p2, stap) => {
-      let s = '', t = 0, i = 0, plt = '';
-      const P = u => [0, 1].map(k => (1 - u) * (1 - u) * p0[k] + 2 * u * (1 - u) * p1[k] + u * u * p2[k]);
-      while (t <= 1) { const a = P(t), b = P(t + .002), h = Math.atan2(b[1] - a[1], b[0] - a[0]) * 57.3, v = Math.hypot(b[0] - a[0], b[1] - a[1]) / .002; if (i % 2) s += op(a[0], a[1], kant, h); else plt += op(a[0], a[1], plat, h); t += (stap || 23) / v; i++; }
-      return plt + s;
-    };
-    const breuk = lijn('M13 -19C12 -12 6 -11 0 -11H-9A11 11 0 0 0 -9 11H-1C7 11 13 14 21 9', IJ, 6.4) + lijn('M-9 -12.6H1', '#b3aea3', 1.4);
-    // faya lobi: bol van vierpuntige bloempjes op dunne buisjes
-    const ster4 = (r, k, v, h) => { let d = ''; for (let i = 0; i < 4; i++) { const a = i * 1.5708 + (h || 0), c = Math.cos(a), t = Math.sin(a), P = (x, y) => r1(x * r * c - y * r * t) + ' ' + r1(x * r * t + y * r * c); d += `M0 0C${P(-.36, -.3)} ${P(-.34, -.72)} ${P(0, -1)}C${P(.34, -.72)} ${P(.36, -.3)} 0 0Z`; } return vlak(d, v, k, 2.1) + stip(0, 0, 2.6, GD); };
-    const blad = (l, b) => vlak(`M0 0C${-b} ${r1(-l * .25)} ${r1(-b * .95)} ${r1(-l * .7)} 0 ${-l}C${r1(b * .95)} ${r1(-l * .7)} ${b} ${r1(-l * .25)} 0 0Z`, '#060b08', LOOF, 2.4) + lijn(`M0 -4V${r1(-l * .88)}` + reeks(4, i => `M0 ${r1(-l * (.2 + i * .16))}L${r1(-b * .5)} ${r1(-l * (.3 + i * .16))}M0 ${r1(-l * (.2 + i * .16))}L${r1(b * .5)} ${r1(-l * (.3 + i * .16))}`), LOOFD, 1.5);
-    const faya = (R, z) => {
-      const pl = []; [[1, 10], [.6, 7], [.24, 3]].forEach((q, i) => { for (let j = 0; j < q[1]; j++) { const a = j * 6.283 / q[1] + i * .4 + z; pl.push([Math.cos(a) * R * q[0], Math.sin(a) * R * q[0] * .8 - R * .1 * (1 - q[0]), i, z + j + i * 5]); } });
-      return lijn(pl.slice(0, 10).map(p => `M0 ${r1(R * .75)}Q${r1(p[0] * .4)} ${r1(R * .3)} ${r1(p[0])} ${r1(p[1])}`).join(''), '#6b2f28', 1.8) + pl.map((p, n) => op(p[0], p[1], ster4(r1(R * .33 + 3), [RD, '#c25a3c', OR][p[2]], ['#180806', '#1f0a07', '#271108'][p[2]], toeval(p[3]) * 1.57))).join('');
-    };
-    // pangi: geruite baan met kruissteekruiten, licht golvend zoals hangende stof
-    const pangi = (x0, x1, y0, y1, z) => {
-      const G = (x, y) => r1(x + 4 * Math.sin(y / 74 + z) * ((x - x0) / (x1 - x0) * .6 + .4)), W = (x, y) => r1(y + 3 * Math.sin((x - x0) / 15 + z));
-      const vert = x => { let d = ''; for (let y = y0; y <= y1; y += 15) d += (d ? 'L' : 'M') + G(x, y) + ' ' + W(x, y); return d; }, hor = y => { let d = ''; for (let x = x0; x <= x1; x += 6) d += (d ? 'L' : 'M') + G(x, y) + ' ' + W(x, y); return d + `L${G(x1, y)} ${W(x1, y)}`; };
-      const b = x1 - x0; let s = '';
-      [[.12, GR, 2], [.17, GR, 2], [.29, RD, 5], [.36, GD, 2], [.64, GD, 2], [.71, RD, 5], [.83, GR, 2], [.88, GR, 2]].forEach(q => { s += lijn(vert(x0 + b * q[0]), q[1], q[2]).replace('/>', ' opacity=".62"/>'); });
-      const blok = 96; let i = 0;
-      for (let y = y0 + 8; y < y1 - 20; y += blok, i++) {
-        [[0, RD, 5], [8, GD, 2], [18, GR, 2], [23, GR, 2]].forEach(q => { if (y + q[0] < y1 - 4) s += lijn(hor(y + q[0]), q[1], q[2]).replace('/>', ' opacity=".62"/>'); });
-        const m = y + 59; if (m > y1 - 26) continue;
-        const cx = G((x0 + x1) / 2, m); let d = '';
-        for (let r = -3; r <= 3; r++) for (let k = -3; k <= 3; k++) if (Math.abs(r) + Math.abs(k) === 3 || (r === 0 && k === 0)) d += `M${r1(cx + k * 7.4 - 2.6)} ${r1(m + r * 7.4 - 2.6)}l5.2 5.2m0 -5.2l-5.2 5.2`;
-        s += lijn(d, [WT, OR, BL][i % 3], 2);
-      }
-      s += lijn(vert(x0) + vert(x1) + hor(y0), RD, 2.8) + lijn(hor(y1) + hor(y1 - 6), GD, 2.4);
-      let fr = ''; for (let x = x0 + 2; x < x1; x += 6) fr += `M${G(x, y1)} ${W(x, y1)}l${r1((toeval(x) - .5) * 5)} 13`;
-      return s + lijn(fr, WT, 1.6).replace('/>', ' opacity=".7"/>');
-    };
-    const bloei = (x, y, R, z, sec) => op(x, y, leef(`z 1.8 ${sec} ${r1(z * 3.3 % 10) / 10}`, faya(R, z)));
-    let s = '';
-    s += pangi(-601, -511, -184, 478, 0) + pangi(511, 601, -184, 478, 2);
-    s += [-1, 1].map(z => lijn(`M${z * 506} -184H${z * 606}`, GD, 5)).join('');
-    // twee helften van de ketting; de laatste schakel is opengebroken
-    [-1, 1].forEach(z => {
-      s += op(z * 500, -150, leef(`z 1.4 ${z > 0 ? 9 : 10} ${z > 0 ? .1 : .6}`, `<g transform="scale(${z} 1)">` + op(-355, 54, breuk, 205, 1.12) + ketting([0, 0], [-160, 170], [-330, 64]) + '</g>')) + `<circle cx="${z * 508}" cy="-150" r="9" fill="#000" stroke="${GD}" stroke-width="4"/>`;
-    });
-    s += op(-104, -44, leef('d 4 4 9 .2', lijn('M-10 8C-10 -4 -2 -11 11 -9', IJ, 6.4) + lijn('M-9 3C-7 -5 0 -10 8 -10', '#b3aea3', 1.4)), 20) + op(106, -40, leef('d 4 4 10 .7', lijn('M10 8C10 -4 2 -11 -11 -9', IJ, 6.4) + lijn('M9 3C7 -5 0 -10 -8 -10', '#b3aea3', 1.4)), -30);
-    s += lijn('M0 -24V-60M0 -30Q-30 -34 -52 -30M0 -30Q30 -34 52 -30', LOOFD, 3.4) + [[-8, -36, -68, 78, 22], [8, -36, 68, 78, 22], [-6, -48, -104, 60, 17], [6, -48, 104, 60, 17], [-20, -90, -62, 82, 20], [20, -90, 62, 82, 20]].map(q => op(q[0], q[1], blad(q[3], q[4]), q[2])).join('') + bloei(0, -108, 62, 1, 11);
-    [-1, 1].forEach(z => {
-      s += lijn(`M${z * 440} 494C${z * 440} 440 ${z * 400} 420 ${z * 392} 400M${z * 440} 494Q${z * 452} 380 ${z * 458} 300M${z * 440} 494Q${z * 480} 460 ${z * 490} 430`, LOOFD, 3.6);
-      [[440, 488, -62, 74, 22], [448, 488, 62, 70, 21], [450, 380, -58, 62, 18], [452, 370, 58, 58, 17], [412, 430, -88, 62, 18], [455, 335, -40, 52, 15], [456, 335, 44, 50, 15]].forEach(q => { s += op(z * q[0], q[1], blad(q[3], q[4]), z * q[2]); });
-      s += bloei(z * 458, 262, 46, 2 + z, 10) + bloei(z * 392, 400, 40, 5 + z, 12) + bloei(z * 492, 418, 44, 7 + z, 11);
-    });
-    return s;
-  },
-  lucht(x, s) {                               // losse faya lobi-bloempjes die vrij omhoog zweven
-    const k = ['#a8483b', '#b87038', '#a88440'];
-    for (let i = 0; i < 26; i++) {
-      const f = s.t / 1000 / (50 + 30 * toeval(i)) + toeval(i + 33), n = Math.floor(f), q = f - n;
-      const px = (toeval(i * 5 + n * 3) + Math.sin(s.t / 5000 + i) * .02) * s.b, py = (1.05 - q * 1.1) * s.h, R = (i % 3 ? 3 + 2 * toeval(i) : 7 + 3 * toeval(i)) * s.h / 800;
-      x.globalAlpha = .75 * vrij(px, py, R + 4);
-      if (x.globalAlpha < .02) continue;
-      x.save(); x.translate(px, py); x.rotate(i + s.t / 9000 * (i % 2 ? 1 : -1)); x.fillStyle = k[i % 3]; x.beginPath();
-      for (let j = 0; j < 4; j++) { x.rotate(Math.PI / 2); x.moveTo(0, 0); x.quadraticCurveTo(-R * .5, -R * .5, 0, -R); x.quadraticCurveTo(R * .5, -R * .5, 0, 0); }
-      x.fill(); x.restore();
-    }
-  }
 });
 
 /* --- Thema koning: vlag met oranje wimpel aan de mast, kroon, grachtenpanden met kerktoren, tompouce en een sloep --- */
@@ -1166,57 +961,6 @@ Object.assign(THEMA.nieuwjaar, {
   }
 });
 
-/* --- Thema offer: een schaap in het gras voor een moskee, gezien door een poort met een smalle rand tegelwerk --- */
-Object.assign(THEMA.offer, {
-  decor() {
-    const DOF = '#8f7036', BLAD = '#4f8459', DONKER = '#2f5239', ZAND = '#b9ad8c';
-    const sikkel = R => `M${r1(R * .5)} ${r1(-R * .86)}A${R} ${R} 0 1 0 ${r1(R * .5)} ${r1(R * .86)}A${r1(R * .88)} ${r1(R * .88)} 0 1 1 ${r1(R * .5)} ${r1(-R * .86)}Z`;
-    const top = (y, R) => lijn(`M0 ${y}V${y - R * 1.1}`, GOUD, 2.6) + stip(0, y - R * .6, R * .28, GOUD) + op(0, y - R * 2.1, vlak(sikkel(R), GOUD), -60);
-    const boog = (x, y, b, h) => `M${r1(x - b)} ${y}V${r1(y - h + b)}Q${r1(x - b)} ${r1(y - h + b * .25)} ${x} ${r1(y - h - b * .35)}Q${r1(x + b)} ${r1(y - h + b * .25)} ${r1(x + b)} ${r1(y - h + b)}V${y}Z`;
-    const raam = (x, y, b, h, f) => leef(`g .35 ${8 + f * 5} ${f}`, vlak(boog(x, y, b, h), '#b98a3c', 0));
-    const koepel = (b, h, k, ribben) => vlak(`M${-b} 0C${-b * 1.28} ${-h * .42} ${-b * .5} ${-h * .74} 0 ${-h}C${b * .5} ${-h * .74} ${b * 1.28} ${-h * .42} ${b} 0Z`, '#000', k, 3)
-      + lijn(reeks(ribben, i => { const q = (i + 1) / (ribben + 1) * 2 - 1; return `M${r1(q * b)} 0C${r1(q * b * 1.28)} ${-h * .42} ${r1(q * b * .5)} ${-h * .74} 0 ${-h}`; }), DONKER, 2);
-    // achtpuntige sterren die elkaar raken, met kruisen ertussen
-    const tegel = (R, k, w, hart) => vlak(punten(8, R, R * .765), 'none', k, w) + (hart ? vlak(punten(8, R * .46, R * .3), hart) : lijn(punten(8, R * .5, R * .38), k, w * .8));
-    const minaret = (x, f) => op(x, 0,
-      vlak('M-27 500V126H27V500Z', '#000', BLAD, 3) + vlak('M-20 104V-34H20V104Z', '#000', BLAD, 3) + vlak('M-13 -54V-98H13V-54Z', '#000', BLAD, 2.8)
-      + op(0, -98, koepel(15, 40, GOUD, 1)) + top(-138, 9)
-      + [[115, 27, 40], [-44, 20, 31]].map(q => vlak(`M${-q[1]} ${q[0] + 12}L${-q[2]} ${q[0] - 4}V${q[0] - 18}H${q[2]}V${q[0] - 4}L${q[1]} ${q[0] + 12}Z`, '#000', GOUD, 2.8) + lijn(`M${-q[2]} ${q[0] - 4}H${q[2]}` + '', DOF, 1.8)).join('')
-      + raam(0, -58, 5, 26, f) + raam(0, 92, 7, 34, (f + .4) % 1) + raam(0, 200, 9, 44, (f + .7) % 1)
-      + lijn('M-27 146H27M-27 268H27M-27 440H27', DOF, 2) + op(0, 300, tegel(20, BLAD, 2.2, GOUD)) + (x > 0 ? raam(0, 500, 11, 44, f) : ''));
-    // rustig staand schaap dat naar rechts kijkt, 230 breed en 190 hoog, hoeven op y 0
-    const WOL = '#bdb7a6', PLUIS = '#7f7a6b', KOP = '#a88a63';
-    const wolk = (rx, ry, n, r) => { const p = i => { const a = i / n * 6.2832; return r1(rx * Math.cos(a)) + ' ' + r1(ry * Math.sin(a)); }; return 'M' + p(0) + reeks(n, i => `A${r} ${r} 0 0 1 ${p(i + 1)}`) + 'Z'; };
-    const schaap = () => {
-      const poot = (x, k) => vlak(`M${x - 9} -58L${x - 6} -8H${x + 7}L${x + 9} -58Z`, '#000', k, 2.8) + vlak(`M${x - 7} -9H${x + 7}L${x + 9} 0H${x - 8}Z`, k);
-      const krul = (x, y, h) => op(x, y, lijn('M-9 3C-10 -8 6 -10 7 0C7 7 -3 7 -3 1', PLUIS, 2.2), h);
-      return poot(-42, '#6d5a41') + poot(50, '#6d5a41') + poot(-62, KOP) + poot(32, KOP)
-        + op(-96, -112, vlak(wolk(11, 17, 7, 8), '#000', WOL, 2.8), 18)
-        + op(-8, -100, vlak(wolk(88, 50, 17, 15), '#000', WOL, 3.2))
-        + reeks(15, i => krul([-72, -44, -14, 18, 50, -84, -56, -28, 2, 34, -64, -36, -6, 24, 54][i], [-122, -132, -136, -132, -122, -98, -106, -108, -108, -104, -78, -80, -80, -80, -90][i], toeval(i) * 60 - 30))
-        + op(66, -128, leef('z 3 12 0', op(4, -6, vlak(wolk(28, 32, 10, 11), '#000', WOL, 3), 20)
-          + vlak('M6 -40C16 -54 40 -52 50 -34L70 -4C76 8 68 20 54 18C38 16 20 4 8 -10Z', '#000', KOP, 3) + lijn('M57 14Q62 8 70 8', KOP, 2.2) + stip(65, -1, 2.2, KOP) + stip(38, -28, 3.6, WOL)
-          + op(10, -46, vlak(wolk(17, 10, 8, 7), '#000', WOL, 2.6), 14)
-          + lijn('M12 -34C-16 -48 -36 -18 -20 2C-6 18 20 8 14 -10C10 -20 -4 -18 -4 -8', GOUD, 15) + lijn('M12 -34C-16 -48 -36 -18 -20 2C-6 18 20 8 14 -10C10 -20 -4 -18 -4 -8', '#000', 9.6)
-              + lijn('M-2 -43L0 -34M-14 -38L-9 -30M-25 -26L-17 -22M-29 -12L-19 -12M-25 2L-16 -3M-13 12L-9 3M3 13L1 4M17 4L10 0', DOF, 2)));
-    };
-    const gras = (x1, x2, y, zaad) => { let d = ''; for (let x = x1, i = zaad; x < x2; x += 9, i++) if (toeval(i + 7) > .3) d += `M${r1(x)} ${y}q${r1((toeval(i) - .5) * 6)} -8 ${r1((toeval(i + 50) - .5) * 12)} ${r1(-8 - 10 * toeval(i + 99))}`; return lijn(d, BLAD, 2.4); };
-    let s = '';
-      // zicht door een poort: spitsboog met tegelwerk in de hoeken, minaretten als zuilen
-    const b = 'M-512 -26C-470 -96 -330 -112 -220 -124C-110 -136 -40 -156 0 -184C40 -156 110 -136 220 -124C330 -112 470 -96 512 -26';
-    let t = '';
-    for (let i = -9; i <= 9; i++) for (let j = 0; j < 2; j++) { const x = i * 54, y = -159 + j * 54; if (Math.abs(x) > 200) t += op(x, y, tegel(27, DONKER, 2.2, (i + j) % 2 ? 0 : '#6b5429')); }
-    s += `<clipPath id="offerpoort"><path d="${b}V-186H-512Z"/></clipPath><g clip-path="url(#offerpoort)">${t}</g>` + lijn(b, GOUD, 3.4) + lijn('M-512 -186H512', BLAD, 3);
-    s += op(0, -84, leef('z 4 13 0', vlak(sikkel(46), '#000', GOUD, 3.2) + op(18, 0, vlak(punten(8, 15, 9), GOUD))), -30);
-    s += minaret(-555, .6) + minaret(555, .2);
-    s += op(430, 0, vlak('M-84 500V372H84V500Z', '#000', BLAD, 3) + vlak('M-62 372V340H62V372Z', '#000', BLAD, 2.8) + op(0, 340, koepel(60, 104, GOUD, 3)) + top(236, 11)
-      + reeks(3, i => raam((i - 1) * 36, 368, 6, 18, i * .3)) + vlak(boog(0, 500, 27, 92), '#000', GOUD, 2.8) + raam(0, 500, 18, 72, .3) + lijn('M-84 388H84', DOF, 2));
-    s += lijn('M-600 498Q-470 488 -330 494T40 498H346', BLAD, 2.8) + op(-452, 494, `<g transform="scale(1.12)">${schaap()}</g>`) + gras(-600, -300, 497, 5) + gras(-180, -110, 498, 60) + gras(150, 210, 498, 90);
-    return op(0, -2, s);
-  },
-  lucht(x, s) { sterren(x, s, 14, ['#a9a596', GOUD, '#7f9c84']); }
-});
-
 /* --- Thema pasen: vaas met wilgentakken die langs de klok omhoog en eroverheen groeien, versierde eieren, haas tussen narcissen en tulpen --- */
 Object.assign(THEMA.pasen, {
   decor() {
@@ -1545,69 +1289,6 @@ Object.assign(THEMA.sint, {
       x.beginPath(); x.arc(-R * .3, -R * .2, R * .14, 0, 7); x.arc(R * .32, R * .22, R * .14, 0, 7); x.fill(); x.restore();
     }
   }
-});
-
-/* --- Thema suiker: grote sikkel met lantaarn in de holte, opengewerkte lantaarns aan kralensnoeren, koffiekan met dadels en baklava --- */
-Object.assign(THEMA.suiker, {
-  decor() {
-    const DOF = '#8f7036', BLAD = '#4f8459', BRUIN = '#9a6238';
-    const maan = (R, r, dx) => {               // sikkel met de opening naar rechts, punten op de snijpunten van twee cirkels
-      const px = (R * R - r * r + dx * dx) / (2 * dx), py = Math.sqrt(R * R - px * px);
-      return `M${r1(px)} ${r1(-py)}A${R} ${R} 0 1 0 ${r1(px)} ${r1(py)}A${r} ${r} 0 1 1 ${r1(px)} ${r1(-py)}Z`;
-    };
-    // kralensnoer dat naar boven toe wegvalt
-    const snoer = l => reeks(Math.floor(l / 9), i => stip(0, l - 5 - i * 9, i % 4 ? 1.7 : 2.8, i * 9 > l * .66 ? '#4a3c20' : DOF));
-    // opengewerkte lantaarn, b breed; hangt met de ring op 0,0
-    const lantaarn = (b, fase, k2) => {
-      const q = b / 100, p = (x, y) => r1(x * q) + ' ' + r1(y * q), w = Math.max(2, 2.9 * Math.sqrt(q)), fijn = Math.max(1.5, 2 * q);
-      const romp = `M${p(-34, 62)}L${p(-48, 98)}L${p(-34, 160)}L${p(34, 160)}L${p(48, 98)}L${p(34, 62)}Z`;
-      const venster = (x, h, bw, y) => `M${p(x - bw, y + h)}V${r1((y + bw) * q)}Q${p(x - bw, y + bw * .3)} ${p(x, y - bw * .5)}Q${p(x + bw, y + bw * .3)} ${p(x + bw, y + bw)}V${r1((y + h) * q)}Z`;
-      const ruit = (x, y, a, c) => `M${p(x, y - c)}L${p(x + a, y)}L${p(x, y + c)}L${p(x - a, y)}Z`;
-      return `<circle cy="${r1(5 * q)}" r="${r1(6 * q)}" fill="none" stroke="${GOUD}" stroke-width="${w}"/>`
-        + vlak(`M${p(0, 11)}Q${p(5, 24)} ${p(18, 31)}Q${p(32, 40)} ${p(33, 54)}H${r1(-33 * q)}Q${p(-32, 40)} ${p(-18, 31)}Q${p(-5, 24)} ${p(0, 11)}Z`, '#000', GOUD, w)
-        + lijn(`M${p(0, 20)}V${r1(54 * q)}M${p(-6, 27)}Q${p(-17, 38)} ${p(-17, 54)}M${p(6, 27)}Q${p(17, 38)} ${p(17, 54)}`, DOF, fijn)
-        + vlak(romp, '#000', GOUD, w)
-        + leef(`g .3 ${8 + b % 4} ${fase}`, vlak(venster(0, 62, 14, 82), k2, 0) + vlak(ruit(-31, 98, 6, 12) + ruit(31, 98, 6, 12) + ruit(-28, 128, 5, 11) + ruit(28, 128, 5, 11), k2))
-        + vlak(`M${p(-37, 54)}H${r1(37 * q)}V${r1(62 * q)}H${r1(-37 * q)}Z`, '#000', GOUD, w)
-        + lijn(`M${p(-16, 62)}L${p(-20, 98)}L${p(-16, 160)}M${p(16, 62)}L${p(20, 98)}L${p(16, 160)}`, DOF, fijn)
-        + leef(`g .3 ${8 + b % 4} ${fase}`, `<g transform="translate(0 ${r1(115 * q)}) scale(${r1(q * 10) / 10})">` + vlak(punten(8, 11, 5.5), '#000') + '</g>')
-        + vlak(`M${p(-38, 160)}H${r1(38 * q)}L${p(30, 170)}H${r1(-30 * q)}Z`, '#000', GOUD, w)
-        + vlak(`M${p(-14, 170)}Q${p(0, 176)} ${p(0, 190)}Q${p(0, 176)} ${p(14, 170)}Z`, GOUD);
-    };
-    const hang = (x, l, b, f, k2) => op(x, -190, leef(`z ${b > 80 ? 1.1 : 2.4} ${9 + f * 5} ${f}`, snoer(l) + op(0, l, lantaarn(b, f, k2))));
-    const ster = (x, l, R, k, f) => op(x, -190, leef(`z 3 ${8 + f * 5} ${f}`, snoer(l) + op(0, l + R, vlak(punten(8, R, R * .62), '#000', k, 2.4) + vlak(punten(8, R * .42, R * .22), k))));
-    // schaal dadels
-    const dadel = (x, y, h) => op(x, y, `<ellipse rx="22" ry="11.5" fill="#1d1009" stroke="${BRUIN}" stroke-width="2.6"/>` + lijn('M-13 -3Q-3 -7 8 -4M-10 3Q0 0 13 3', '#6d4427', 1.8), h);
-    const schaal = b => {
-      const q = b / 110;
-      return dadel(-62 * q, -62, -14) + dadel(62 * q, -62, 16) + dadel(-22, -66, 8) + dadel(24, -66, -10) + dadel(-42, -80, -24) + dadel(42, -80, 22) + dadel(0, -84, 4) + dadel(-20, -99, -16) + dadel(22, -99, 14) + dadel(1, -113, -5)
-        + vlak(`M${-b} -56Q${-b + 8} -14 -34 -10L-40 0H40L34 -10Q${b - 8} -14 ${b} -56Z`, '#000', GOUD, 3)
-        + lijn(`M${-b + 6} -45H${b - 6}`, DOF, 2)
-        + reeks(7, i => op((i - 3) * 25 * q, -30 + Math.abs(i - 3) * -1.6, vlak('M0 -9L7 0L0 9L-7 0Z', i % 2 ? BLAD : 'none', i % 2 ? 0 : DOF, 2)));
-    };
-    // koffiekan
-    const kan = lijn('M-34 -92C-78 -100 -78 -30 -38 -34', '#000', 14) + lijn('M-30 -96C-76 -104 -76 -26 -40 -34', GOUD, 3) + lijn('M-31 -88C-64 -92 -64 -36 -41 -42', DOF, 2)
-      + vlak('M22 -92C44 -98 48 -124 78 -128C66 -118 60 -86 36 -62Z', '#000', GOUD, 3)
-      + vlak('M-24 -98C-30 -74 -46 -58 -46 -34C-46 -14 -34 -8 -30 0H30C34 -8 46 -14 46 -34C46 -58 30 -74 24 -98Z', '#000', GOUD, 3)
-      + vlak('M-27 -98C-24 -128 -8 -132 0 -152C8 -132 24 -128 27 -98Z', '#000', GOUD, 3) + stip(0, -159, 5, GOUD)
-      + lijn('M-22 -111H22M-29 -80Q0 -72 29 -80M-45 -40Q0 -28 45 -40M-41 -16Q0 -6 41 -16', DOF, 2)
-      + reeks(5, i => op((i - 2) * 17, -54 + (2 - Math.abs(i - 2)) * 2.5, vlak('M0 -10Q8 0 0 10Q-8 0 0 -10Z', i % 2 ? '#000' : BLAD, i % 2 ? BLAD : 0, 2)));
-    // baklava
-    const baklava = (x, y) => op(x, y, vlak('M0 -13L20 -4L0 5L-20 -4Z', '#000', GOUD, 2.4) + vlak('M-20 -4V7L0 16V5ZM20 -4V7L0 16V5Z', '#000', DOF, 2.2) + vlak('M0 -8L8 -4L0 0L-8 -4Z', BLAD));
-    let s = '';
-    // grote sikkel als hoofdbeeld, lantaarn in de holte
-      const R = 128;
-    s += op(-478, 356, vlak(maan(R, 104, 46), '#000', GOUD, 3.6)
-        + lijn(maan(R - 11, 106, 32), DOF, 2)
-        + reeks(9, i => { const a = Math.PI * (.66 + i * .085), d = i % 2 ? 0 : 1; const m = 104 - Math.abs(i - 4) * -2.6; return op(m * Math.cos(a), m * Math.sin(a), vlak(punten(8, 12 - Math.abs(i - 4) * 1.4, 7 - Math.abs(i - 4) * .8), d ? BLAD : '#000', d ? 0 : GOUD, 2)); }), -24);
-    s += op(-444, 222, leef('z 2.4 11 .2', snoer(30) + op(0, 30, lantaarn(72, .2, '#b98a3c'))));
-    s += hang(-560, 70, 90, .1, BLAD) + hang(562, 118, 90, .6, '#b98a3c') + hang(-388, 26, 66, .4, '#b98a3c') + hang(402, 34, 66, .8, BLAD) + hang(-96, 22, 70, .7, BLAD) + hang(170, 40, 58, .3, '#b98a3c')
-        + ster(-470, 100, 16, GOUD, .3) + ster(-300, 88, 20, GOUD, .9) + ster(-200, 46, 13, BLAD, .4) + ster(30, 92, 20, GOUD, .5) + ster(290, 84, 18, GOUD, .2) + ster(480, 60, 13, BLAD, .15);
-    s += op(532, 492, `<g transform="scale(-1 1)">${kan}</g>`) + op(424, 494, schaal(92));
-    s += op(216, 494, reeks(4, i => baklava((i - 1.5) * 38, -22)) + reeks(3, i => baklava((i - 1) * 38, -38)) + vlak('M-100 -14Q-88 0 -14 1H14Q88 0 100 -14Z', '#000', GOUD, 3) + lijn('M-84 -7H84', DOF, 2));
-    return s;
-  },
-  lucht(x, s) { sterren(x, s, 26, [GOUD, '#a9a596', '#7f9c84']); }
 });
 
 /* --- Thema vader: gereedschap aan een houten rek, emaillen koffiemok, boord met stropdas --- */

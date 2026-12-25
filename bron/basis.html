@@ -48,12 +48,9 @@ const ROOD = '#d9574a', GOUD = '#e3b45c', GROEN = '#5fa06c', WIT = '#e0dacb', BL
 const THEMA = {
   nieuwjaar:  { tijd: '#e6cf9f', tekst: GOUD },
   koningen:   { tijd: '#e6cf9f', tekst: GOUD },
-  chinees:    { tijd: '#e6c08f', tekst: ROOD },
   valentijn:  { tijd: '#e3bcc2', tekst: ROOD },
   carnaval:   { tijd: '#ddd8d0', tekst: GOUD },
   vrouwen:    { tijd: '#d3c6e2', tekst: PAARS },
-  suiker:     { tijd: '#dccfa6', tekst: GOUD },
-  offer:      { tijd: '#cfd8bd', tekst: GROEN },
   april:      { tijd: '#c2d6b4', tekst: GROEN },
   stil:       { tijd: '#c9c6c0', tekst: '#c9c6c0' },
   pasen:      { tijd: '#e3dca8', tekst: GOUD },
@@ -64,11 +61,9 @@ const THEMA = {
   pinksteren: { tijd: '#e6d6c4', tekst: ROOD },
   vader:      { tijd: '#bccbe0', tekst: BLAUW },
   veteranen:  { tijd: '#d5d8cf', tekst: WIT },
-  ketikoti:   { tijd: '#ddd0a8', tekst: GOUD },
   prins:      { tijd: '#e8b070', tekst: ORANJE },
   dieren:     { tijd: '#dac7b0', tekst: '#c79a6b' },
   halloween:  { tijd: '#e39a55', tekst: ORANJE },
-  divali:     { tijd: '#e8bd80', tekst: GOUD },
   maarten:    { tijd: '#e6c489', tekst: ORANJE },
   sint:       { tijd: '#e6cf9f', tekst: ROOD },
   kerst:      { tijd: '#e6cf9f', tekst: '#e0705f' }
@@ -83,15 +78,6 @@ function pasen(j) {
 }
 // n-de weekdag (0 = zondag) van een maand
 const nde = (j, m, w, n) => 1 + (w - new Date(j, m - 1, 1).getDay() + 7) % 7 + (n - 1) * 7;
-// Deze twee zijn niet betrouwbaar uit te rekenen (jaar-maand-dag): na 2032 aanvullen
-const CHINEES = ['2027-2-6', '2028-1-26', '2029-2-13', '2030-2-3', '2031-1-23', '2032-2-11'];
-const DIVALI = ['2027-10-29', '2028-10-17', '2029-11-5', '2030-10-26', '2031-11-14', '2032-11-2'];
-function maanKalender(soort, d) {    // [maand, dag] in een andere kalender; islamitische dagen kunnen in werkelijkheid een dag schelen
-  try {
-    const p = new Intl.DateTimeFormat('en-u-ca-' + soort + '-nu-latn', { month: 'numeric', day: 'numeric' }).formatToParts(d);
-    return ['month', 'day'].map(t => +p.find(x => x.type === t).value);
-  } catch (e) { return [0, 0]; }
-}
 function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag op deze datum
   const j = datum.getFullYear(), m = datum.getMonth() + 1, d = datum.getDate(), uit = [];
   const na = Math.round((new Date(j, m - 1, d, 12) - new Date(+pasen(j) + 432e5)) / 864e5);   // dagen na Pasen
@@ -117,12 +103,9 @@ function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag 
   const vd = nde(j, 6, 0, 3); op(6, vd, vd, 'vader', 'Fijne Vaderdag');
   const ve = 30 - new Date(j, 5, 30).getDay() - 1 + (new Date(j, 5, 30).getDay() === 6 ? 7 : 0);   // laatste zaterdag van juni
   op(6, ve, ve, 'veteranen', 'Veteranendag');
-  op(7, 1, 1, 'ketikoti', 'Fijne Keti Koti');
   const pd = nde(j, 9, 2, 3); op(9, pd, pd, 'prins', 'Fijne Prinsjesdag');
   op(10, 4, 4, 'dieren', 'Fijne Dierendag');
-  const divali = DIVALI.indexOf(j + '-' + m + '-' + d) >= 0;
-  if (divali) uit.push(['divali', 'Fijne Divali']);
-  if (!divali || d === 31) op(10, 25, 31, 'halloween', 'Happy Halloween');   // de aanloop naar Halloween wijkt voor Divali
+  op(10, 25, 31, 'halloween', 'Happy Halloween');
   op(11, 11, 11, 'maarten', 'Fijne Sint-Maarten');
   const inn = 12 + (6 - new Date(j, 10, 12).getDay() + 7) % 7;      // intocht: eerste zaterdag na 11 november
   op(11, inn, inn, 'sint', 'Sinterklaas is in het land');
@@ -130,10 +113,6 @@ function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag 
   op(12, 6, 26, 'kerst', 'Fijne kerstdagen');
   op(12, 27, 30, 'kerst', 'Fijne jaarwisseling');
   op(12, 31, 31, 'nieuwjaar', 'Fijne jaarwisseling');
-  const [im, id] = maanKalender('islamic-umalqura', new Date(j, m - 1, d, 12));
-  if (im === 10 && id === 1) uit.push(['suiker', 'Fijn Suikerfeest']);
-  if (im === 12 && id === 10) uit.push(['offer', 'Fijn Offerfeest']);
-  if (CHINEES.indexOf(j + '-' + m + '-' + d) >= 0) uit.push(['chinees', 'Gelukkig Chinees Nieuwjaar']);
   return uit;
 }
 
