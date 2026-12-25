@@ -1,41 +1,28 @@
-# Simple Clock with Date and Time
+# Klok met feestdagthema's
 
-![example image](https://github.com/mariosemes/SimpleClockWithDateForScreenSaver/blob/main/example.jpg?raw=true)
+Screensaver voor een wandtablet met Fully Kiosk: tijd, datum en op feestdagen een eigen tekening met een melding. Eén los bestand, `index.html`.
 
-Mounted my Home Assistant Dashboard Tablet and started to use Fully Kiosk app, which offers a fantastic feature to add a screensaver using a custom website.
+## Gebruiken
+Zet in Fully Kiosk als screensaver-URL:
 
-Initially, I searched online for free, ad-free solutions with lots of customization options. Unfortunately, I couldn’t find anything that met my expectations. So, after about half an hour of work (including testing), I created a simple index.html file.
+    https://raw.githack.com/guillermozuur-design/FullyKioskScreenSaver/main/index.html
 
-You can clone this repo and customize it to your liking—change the background color, typography, size, colors, region, language, and more. Once you’ve made your edits, you just run it using a straightforward raw link, as described in the README file.
+## Aanpassen
+Bovenaan het script in `bron/basis.html`:
+- `MELDING`: eigen tekst onder de datum. Leeg = de feestdagtekst.
+- `NACHT_VAN`, `NACHT_TOT`, `DAG`, `NACHT`: tijden en helderheid.
 
-The result looks clean and works beautifully. Best of all, no hosting or additional services are required—just a free GitHub account.
+Voeg na een wijziging alles samen met `node bron/bouw.js`; dat maakt `index.html`. Test de datums met `node bron/datumtest.js`. Elke feestdag heeft een eigen tekening in `bron/thema/`.
 
-I hope this little project finds a place in someone else’s home as well!
+Een andere dag bekijken: zet `?t=2027-04-27T14:30` achter het adres.
 
-Have a good one!
+## Goed om te weten
+- Verschuivende feestdagen worden uitgerekend. Divali en Chinees Nieuwjaar staan in een lijst tot en met 2032 en moeten daarna worden aangevuld.
+- Suikerfeest en Offerfeest kunnen in werkelijkheid een dag schelen.
+- Tegen inbranden is de achtergrond zwart, schuift het beeld langzaam en is het van 22:00 tot 7:00 veel donkerder.
+- Hoe de klok zich hoort te gedragen staat in `docs/GEDRAG.md`.
 
-## How to use?
-```
-1. Fork the repository.
-2. Customize the index.html file as you like. It includes multiple language options for the days (the original version is in Croatian).
-3. Access the below mentioned URL and use it as your source.
-```
+## Stand
+Getest in Chrome op een pc op Galaxy Tab-formaat, liggend. Nog niet gecontroleerd op de tablet zelf.
 
-## The URL
-```
-https://raw.githack.com/mariosemes/<your-repository-name>/<branch>/index.html
-```
-In this repos case:
-
-[https://raw.githack.com/mariosemes/SimpleClockWithDateForScreenSaver/main/index.html](https://raw.githack.com/mariosemes/SimpleClockWithDateForScreenSaver/main/index.html
-)
-
-Feel free to visit this URL and check out the CLOCK <3
-
-## Features
-
-```
-1. To avoid AMOLED burn-ins, I added a simple script that will change the space between the TIME and DATE every 5 minutes. Feel free to change that too.
-2. Thanks to a reddit comment, I added a free weather widget at the top by default. You can of course COMMENT IT OUT inside your forked index.html file...
-3. Still polishing :)
-```
+Gebaseerd op [SimpleClockWithDateForScreenSaver](https://github.com/mariosemes/SimpleClockWithDateForScreenSaver) van mariosemes. Zie `LICENSE`.
