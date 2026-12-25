@@ -6,25 +6,29 @@
 <title>Klok</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 html,body{height:100%;background:#000;overflow:hidden}
-#val{position:fixed;inset:0;width:100%;height:100%}
+#val{position:fixed;left:0;top:0;width:100%;height:100%}
 #klok{position:fixed;left:50%;top:50%;white-space:nowrap;text-align:center;font-family:Outfit,sans-serif;font-variant-numeric:tabular-nums;color:#ddd8d0;will-change:transform}
-#tijd{font-size:min(18vw,36vh);font-weight:600;line-height:1.05}
+#tijd,.laag{font-size:18vw;font-size:min(18vw,36vh)}
+#tijd{margin-top:-.195em;font-weight:600;line-height:1.05}
 #datum{font-size:min(4.4vw,8.8vh);font-weight:500;line-height:1.25;opacity:.75}
-#melding{font-size:min(3.4vw,6.8vh);font-weight:400;line-height:1.3;margin-top:.5em}
-#melding:empty,#slinger:empty{display:none}
-#slinger{display:block;width:100%;height:auto;margin-bottom:-1vw}
-#slinger .gloei{animation:gloei 7s ease-in-out infinite}
-@keyframes gloei{0%,100%{opacity:1}50%{opacity:.35}}
+#datum,#melding{width:-webkit-fit-content;width:fit-content;margin:0 auto}
+#melding{font-size:min(3.4vw,6.8vh);font-weight:400;line-height:1.3;margin-top:.5em;max-width:15em;white-space:normal}
+#melding:empty{display:none}
+/* los van de tekst geplaatst, dus het decor duwt de klok niet weg. 4,1em = 1000 maten, y 0 = bovenkant van de cijfers */
+.laag{position:absolute;left:50%;top:-.82em;margin-left:-2.542em;width:5.084em;height:2.952em;overflow:visible;pointer-events:none;will-change:transform;stroke-linecap:round;stroke-linejoin:round}
+#stil [data-b],#druk{visibility:hidden}
+#druk [data-b]{visibility:visible}
 </style>
 </head>
 <body>
 <canvas id="val"></canvas>
 <div id="klok">
-  <svg id="slinger" viewBox="0 0 1000 105" aria-hidden="true"></svg>
+  <svg id="stil" class="laag" viewBox="-620 -200 1240 720" aria-hidden="true"></svg>
+  <svg id="druk" class="laag" viewBox="-620 -200 1240 720" aria-hidden="true"></svg>
   <div id="tijd"></div><div id="datum"></div><div id="melding"></div>
 </div>
 <script>
@@ -34,7 +38,9 @@ const NACHT_VAN = 22, NACHT_TOT = 7;
 const DAG = .9, NACHT = .35;        // helderheid, 0 tot 1
 
 /* ===== Thema's =====
-   tijd: kleur van de klok, tekst: kleur van de melding, hang: vormen aan de slinger, kl: kleuren daarvan, val: wat er zacht valt */
+   tijd: kleur van de klok, tekst: kleur van de melding.
+   Uitgewerkt thema: krijgt verderop een eigen blok "Thema ..." met decor() = tekening rond de klok en lucht(x, s) = beweging achter de klok.
+   Nog niet uitgewerkt: hang = vormen aan de gewone slinger, kl = kleuren daarvan, val = wat er zacht valt */
 const ROOD = '#d9574a', GOUD = '#e3b45c', GROEN = '#5fa06c', WIT = '#e0dacb', BLAUW = '#5f86c4', ORANJE = '#e08a3c', ROZE = '#d98aa0', PAARS = '#9a7bc0';
 const THEMA = {
   nieuwjaar:  { tijd: '#e6cf9f', tekst: GOUD, hang: ['ster'], kl: [GOUD, WIT], val: 'confetti' },
@@ -57,7 +63,7 @@ const THEMA = {
   halloween:  { tijd: '#e39a55', tekst: ORANJE, hang: ['pompoen'], kl: [ORANJE] },
   maarten:    { tijd: '#e6c489', tekst: ORANJE, hang: ['lampion'], kl: [ORANJE, ROOD, GOUD, GROEN] },
   sint:       { tijd: '#e6cf9f', tekst: ROOD, hang: ['mijter', 'pakje'], kl: [ROOD, GOUD, ROOD, PAARS], val: 'noot' },
-  kerst:      { tijd: '#e6cf9f', tekst: '#e0705f', hang: ['lamp'], kl: [ROOD, GOUD, GROEN, WIT], val: 'sneeuw' }
+  kerst:      { tijd: '#e6cf9f', tekst: '#e0705f' }
 };
 
 /* ===== Kalender: verschuivende dagen worden uitgerekend ===== */
@@ -112,7 +118,65 @@ function feesten(datum) {            // geeft [thema, tekst] voor elke feestdag 
   return uit;
 }
 
-/* ===== Vormen aan de slinger ===== */
+const el = id => document.getElementById(id), p2 = n => String(n).padStart(2, '0');
+
+/* ===== Tekenhulp voor alle thema's =====
+   Maten van de tekening rond de klok: de cijfers lopen van x -490 tot 490 en y 0 tot 171, de datum tot y 290
+   en x 330, de melding tot y 365 en x 345. Blijf binnen x -610 tot 610 en y -190 tot 500, dan valt er nooit iets buiten beeld.
+   Beweging: leef('z graden sec fase') zwaait, leef('g laagste sec fase') gloeit, leef('d x y sec fase') drijft; fase 0 tot 1. */
+const DENNE = '#4c7a5a', DIEP = '#2c4a37', GRIJS = '#6f6a60';
+const r1 = n => Math.round(n * 10) / 10;
+const toeval = n => { const v = Math.sin(n * 127.1 + 11.7) * 43758.5453; return v - Math.floor(v); };   // vast toeval: zelfde n, zelfde getal
+const reeks = (n, f) => Array.from({ length: n }, (_, i) => f(i)).join('');
+const lijn = (d, k, w) => `<path d="${d}" fill="none" stroke="${k}" stroke-width="${w || 3}"/>`;
+const vlak = (d, k, rand, w) => `<path d="${d}" fill="${k}"${rand ? ` stroke="${rand}" stroke-width="${w || 3}"` : ''}/>`;
+const stip = (x, y, r, k) => `<circle cx="${r1(x)}" cy="${r1(y)}" r="${r}" fill="${k}"/>`;
+const op = (x, y, s, hoek, schaal) => `<g transform="translate(${r1(x)} ${r1(y)}) rotate(${r1(hoek || 0)}) scale(${schaal || 1})">${s}</g>`;
+const leef = (beweging, s) => `<g data-b="${beweging}">${s}</g>`;
+const punten = (n, R, r) => 'M' + Array.from({ length: n * 2 }, (_, i) => { const a = i * Math.PI / n, q = i % 2 ? r : R; return r1(q * Math.sin(a)) + ' ' + r1(-q * Math.cos(a)); }).join('L') + 'Z';
+
+let levend = [];                               // onderdelen van de tekening die bewegen
+function maakDecor(t) {
+  // twee lagen met dezelfde tekening: 'stil' toont wat vaststaat en wordt maar een keer getekend, 'druk' toont wat beweegt (ligt altijd bovenop)
+  el('stil').innerHTML = el('druk').innerHTML = !t ? '' : t.decor ? t.decor() : t.hang ? slinger(t) : '';
+  levend = Array.from(el('druk').querySelectorAll('[data-b]')).map(e => { const q = e.getAttribute('data-b').split(' '); return { e, s: q[0], q: q.slice(1).map(Number) }; });
+  beweeg(0, 0); beweeg(0, 1);
+}
+function beweeg(t, helft) {                    // per beeld om en om de helft: 12 keer per seconde is hier vloeiend genoeg
+  for (let i = helft; i < levend.length; i += 2) {
+    const l = levend[i], q = l.q, golf = (sec, fase) => Math.sin((t / 1000 / sec + fase) * 6.2832);
+    if (l.s === 'z') l.e.setAttribute('transform', `rotate(${(q[0] * golf(q[1], q[2])).toFixed(2)})`);
+    else if (l.s === 'd') l.e.setAttribute('transform', `translate(${(q[0] * golf(q[2], q[3])).toFixed(1)} ${(q[1] * golf(q[2] * .7, q[3])).toFixed(1)})`);
+    else l.e.setAttribute('opacity', (q[0] + (1 - q[0]) * (.5 + .5 * golf(q[1], q[2]))).toFixed(2));
+  }
+}
+
+let tekst = [];                                // waar tijd, datum en melding nu staan
+function meetTekst() { tekst = ['tijd', 'datum', 'melding'].map(id => el(id).getBoundingClientRect()).filter(r => r.width && r.height); }
+function vrij(x, y, ruim) {                    // 0 = op of tegen de tekst, 1 = er ruim vandaan: zo loopt niets door de letters
+  let v = 1;
+  for (let i = 0; i < tekst.length; i++) {
+    const r = tekst[i], dx = Math.max(r.left - x, 0, x - r.right), dy = Math.max(r.top - y, 0, y - r.bottom);
+    v = Math.min(v, (Math.sqrt(dx * dx + dy * dy) - ruim) / 26);
+  }
+  return Math.max(0, v);
+}
+// sterren voor in de lucht: elke ster dooft langzaam uit en komt ergens anders terug
+function sterren(x, s, aantal, kleuren) {
+  const m = Math.min(s.b, s.h) / 800;
+  for (let i = 0; i < aantal; i++) {
+    const f = s.t / 1000 / (11 + i % 5 * 1.7) + i * .618, n = Math.floor(f), a = Math.sin((f - n) * Math.PI), z = i * 31 + n * 7;
+    const sx = (.03 + .94 * toeval(z)) * s.b, sy = (.03 + .94 * toeval(z + .37)) * s.h, R = (i % 4 ? 4 + i % 3 * 2 : 14) * m;
+    x.globalAlpha = .85 * a * a * vrij(sx, sy, R);
+    if (x.globalAlpha < .02) continue;
+    x.fillStyle = kleuren[i % kleuren.length];
+    x.beginPath(); x.moveTo(sx, sy - R);
+    [[1, 0], [0, 1], [-1, 0], [0, -1]].forEach(p => x.quadraticCurveTo(sx, sy, sx + p[0] * R, sy + p[1] * R));
+    x.fill();
+  }
+}
+
+/* ===== Gewone slinger, voor thema's zonder eigen tekening ===== */
 const HART = 'M0 32C-20 17-15 3-7 3-3 3 0 6 0 9 0 6 3 3 7 3 15 3 20 17 0 32z';
 const VORM = {
   lamp: c => `<rect x="-3" y="-1" width="6" height="8" fill="#4b5148"/><ellipse cy="17" rx="7" ry="11" fill="${c}"/>`,
@@ -131,41 +195,85 @@ const VORM = {
   mijter: c => `<path d="M-12 34V15Q-8 7 0 1 8 7 12 15V34z" fill="${c}"/><path d="M0 9V28M-6 17H6" stroke="${GOUD}" stroke-width="3"/>`,
   pakje: c => `<rect x="-13" y="9" width="26" height="24" fill="${c}"/><path d="M0 9V33M-13 21H13M0 9Q-10 0-8 7T0 9Q10 0 8 7T0 9" fill="none" stroke="#e0dacb" stroke-width="2.500"/>`
 };
-const el = id => document.getElementById(id), p2 = n => String(n).padStart(2, '0');
-function maakSlinger(t) {
-  if (!t || !t.hang) { el('slinger').innerHTML = ''; return; }
+function slinger(t) {
   const B = 1000 / 3; let draad = 'M0 8', uit = '';
   for (let b = 0; b < 3; b++) {
     draad += ` Q${(b + .5) * B} 112 ${(b + 1) * B} 8`;
     for (let i = 0; i < 6; i++) {
       const f = (i + .5) / 6, n = b * 6 + i, hoek = t.hang[0] === 'vlag' ? Math.atan(208 * (1 - 2 * f) / B) * 57.3 : 0;
-      uit += `<g transform="translate(${((b + f) * B).toFixed(1)} ${(8 + 208 * f * (1 - f)).toFixed(1)}) rotate(${hoek.toFixed(1)})"><g ${/lamp/.test(t.hang[n % t.hang.length]) ? `class="gloei" style="animation-delay:-${(n * 2.7) % 7}s"` : ''}>${VORM[t.hang[n % t.hang.length]](t.kl[n % t.kl.length])}</g></g>`;
+      uit += `<g transform="translate(${((b + f) * B).toFixed(1)} ${(8 + 208 * f * (1 - f)).toFixed(1)}) rotate(${hoek.toFixed(1)})"><g data-b="${/lamp/.test(t.hang[n % t.hang.length]) ? 'g .35 7' : 'z 4 8'} ${(n * .37 % 1).toFixed(2)}">${VORM[t.hang[n % t.hang.length]](t.kl[n % t.kl.length])}</g></g>`;
     }
   }
-  el('slinger').innerHTML = `<path d="${draad}" fill="none" stroke="#4b5148" stroke-width="2.5"/>${uit}`;
+  return op(-500, -138, `<path d="${draad}" fill="none" stroke="#4b5148" stroke-width="2.5"/>${uit}`);
 }
 
-/* ===== Wat er zacht valt ===== */
+/* --- Thema kerst: dennenslinger met lampjes, sparren in de sneeuw, sterrenlucht --- */
+Object.assign(THEMA.kerst, {
+  decor() {
+    // slinger: twee bogen, het hoogst bij de ster in het midden
+    const boog = x => { const t = Math.abs(x) / 560; return -140 + 74 * Math.sin(Math.min(1, t) * Math.PI) - t * 26; };
+    const naalden = (z, stap, lang, zaad, k, w) => {
+      let d = '', n = zaad;
+      for (let x = 6; x < 552; x += stap) {
+        const h = Math.atan2(boog(x + 1) - boog(x), 1), krimp = x > 500 ? (560 - x) / 60 : 1;
+        [-1, 1].forEach(s => { const a = h + s * (.4 + toeval(n) * .65), l = (lang + toeval(n + 50) * lang * .8) * krimp; n++; d += `M${r1(z * x)} ${r1(boog(x))}l${r1(z * Math.cos(a) * l)} ${r1(Math.sin(a) * l)}`; });
+      }
+      return lijn(d, k, w);
+    };
+    const lamp = k => `<rect x="-3" y="0" width="6" height="7" fill="${GRIJS}"/><ellipse cy="17" rx="6.5" ry="10.5" fill="${k}"/>`;
+    const bes = [0, 1, 2].map(i => stip([-6, 6, 0][i], [0, 0, 9][i], 5.5, '#a8443b')).join('');
+    const bal = (l, k, soort) => lijn(`M0 0V${l}`, GRIJS, 1.8) + `<rect x="-4.5" y="${l}" width="9" height="6" fill="${GRIJS}"/><circle cy="${l + 25}" r="19" fill="#000" stroke="${k}" stroke-width="3"/>`
+      + (soort ? lijn(`M-18 ${l + 20}Q0 ${l + 27} 18 ${l + 20}M-18 ${l + 30}Q0 ${l + 37} 18 ${l + 30}`, k, 2.4) : vlak(punten(8, 10, 4), k).replace('<path', `<path transform="translate(0 ${l + 25})"`));
+    let s = '';
+    [-1, 1].forEach(z => {
+      s += lijn(`M0 ${boog(0)}` + reeks(26, i => `L${z * (i + 1) * 20} ${r1(boog((i + 1) * 20))}`), '#000', 20) + naalden(z, 6, 17, 1, DIEP, 2.6) + naalden(z, 9, 14, 400, DENNE, 2.2);
+      [[70, 0], [168, 1], [262, 2], [330, 3], [480, 1], [534, 2]].forEach((q, i) => { s += op(z * q[0], boog(q[0]) + 5, leef(`g .2 ${7 + i % 4} ${r1(i * 1.7 + (z > 0 ? 5 : 0)) / 10}`, lamp([GOUD, ROOD, WIT, GOUD][q[1]]))); });
+      [218, 392].forEach(x => { s += op(z * x, boog(x), bes); });
+      s += op(z * 118, boog(118), leef(`z 5 9 ${z > 0 ? .4 : 0}`, bal(14, z > 0 ? ROOD : GOUD, z < 0))) + op(z * 432, boog(432), leef(`z 5 11 ${z > 0 ? .1 : .6}`, bal(12, z > 0 ? GOUD : ROOD, z > 0)));
+    });
+    s += op(0, -140, leef('g .6 10 0', vlak(punten(8, 44, 13), GOUD) + vlak(punten(8, 18, 7), '#000')));
+
+    // spar van losse naalden in vijf lagen, met lichtjes; h = hoogte
+    const spar = (x, y, h, fase, ster) => {
+      const lagen = 5, half = u => h * .37 * (.12 + .88 * u) * (.62 + .38 * (u * lagen % 1));      // halve breedte op deel u van de hoogte
+      let diep = '', licht = '', rand = `M0 ${-h}`, l = '', n = Math.round(h + x);
+      const voet = 16, yy = u => -h + (h - voet) * u;
+      // rijen naalden die van de stam naar buiten waaieren, onderaan elke laag het langst
+      for (let u = .03; u < 1; u += 9 / h) {
+        const b = half(Math.min(u, .999)), m = Math.max(1, Math.round(b / 11));
+        for (let i = -m; i <= m; i++) {
+          const q = (i + (toeval(n++) - .5) * .7) / m, w = (h < 180 ? 8 : 10) + toeval(n++) * 5, a = Math.max(-1, Math.min(1, q)) * 1.02;
+          const d = `M${r1(q * b * .82)} ${r1(yy(u) - (1 - Math.abs(q)) * 5)}l${r1(Math.sin(a) * w)} ${r1(Math.cos(a) * w)}`;
+          if (toeval(n++) < .3 + .5 * (u * lagen % 1)) licht += d; else diep += d;
+        }
+      }
+      [-1, 1].forEach(z => { rand += `M0 ${-h}`; for (let i = 1; i <= lagen; i++) rand += `L${r1(z * half(i / lagen - .001))} ${r1(yy(i / lagen))}L${r1(z * half(i / lagen + .001))} ${r1(yy(i / lagen))}`; rand += `L0 ${-voet}Z`; });
+      for (let i = 1; i <= lagen; i++) [-1, 1].forEach(z => {
+        if (h < 180 && (i + (z > 0)) % 2) return;
+        const u = (i - .25) / lagen, k = (i * 2 + (z > 0)) % 3;
+        l += leef(`g .15 ${7 + i % 3} ${r1((fase + i * .37 + (z > 0 ? .5 : 0)) * 10) / 10}`, stip(z * half(u) * (.35 + .4 * toeval(i * 3 + z + h)), yy(u), h < 180 ? 4.2 : 5.2, [ROOD, GOUD, WIT][k]));
+      });
+      return op(x, y, vlak(rand, '#000') + lijn(`M0 0V${-voet - 4}`, '#5c4a38', h < 180 ? 5 : 8) + lijn(diep, DIEP, 2.4) + lijn(licht, h < 180 ? '#3b6248' : DENNE, 2.2) + l + (ster ? op(0, -h - 4, leef('g .5 9 0', vlak(punten(5, 16, 7), GOUD))) : ''));
+    };
+    s += spar(-566, 484, 132, .7) + spar(-396, 484, 148, .4) + spar(-482, 488, 256, 0, 1) + spar(564, 484, 120, .1) + spar(390, 484, 164, .6) + spar(478, 488, 232, .2, 1);
+    s += lijn('M-610 495Q-560 481-505 490T-410 488-326 496M610 495Q556 481 501 490T406 488 322 496', '#59636b', 2.8);
+    return s;
+  },
+  lucht(x, s) { sterren(x, s, 18, [GOUD, '#a9a596', '#a9a596']); vallen(x, s, 'sneeuw', ['#8d959c'], 45); }
+});
+
+/* ===== Lucht: wat er achter de klok langs beweegt ===== */
 const hartPad = new Path2D(HART);
 const vlok = Array.from({ length: 45 }, () => ({ x: Math.random(), y: Math.random(), r: 1 + Math.random() * 2, f: Math.random() * 7 }));
-let laatst = 0, loopt = false, nuThema = null;
-function vallen(t) {
-  const soort = nuThema && nuThema.val, c = el('val'), x = c.getContext('2d');
-  if (!soort) { loopt = false; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); return; }
-  requestAnimationFrame(vallen);
-  if (t - laatst < 40) return;                 // 25 beelden per seconde is genoeg
-  const dt = Math.min(.1, (t - laatst) / 1000); laatst = t;
-  const q = Math.min(2, devicePixelRatio || 1), b = innerWidth, h = innerHeight;
-  if (c.width !== Math.round(b * q) || c.height !== Math.round(h * q)) { c.width = Math.round(b * q); c.height = Math.round(h * q); }
-  x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, b, h);
-  const aantal = soort === 'sneeuw' ? 45 : 22;
+function vallen(x, s, soort, kleuren, aantal) {
   for (let i = 0; i < aantal; i++) {
     const v = vlok[i];
-    v.y += dt * (.012 + v.r * .01);
+    v.y += s.dt * (.012 + v.r * .01);
     if (v.y > 1.04) { v.y = -.04; v.x = Math.random(); }
-    x.save(); x.translate((v.x + Math.sin(t / 4000 + v.f) * .012) * b, v.y * h);
-    x.globalAlpha = .25 + v.r * .15; x.fillStyle = soort === 'sneeuw' ? '#8d959c' : soort === 'noot' ? '#9a6a3a' : nuThema.kl[i % nuThema.kl.length];
-    if (soort !== 'sneeuw') x.rotate(v.f + t / 5000 * (i % 2 ? 1 : -1));
+    const px = (v.x + Math.sin(s.t / 4000 + v.f) * .012) * s.b, py = v.y * s.h, a = (.25 + v.r * .15) * vrij(px, py, 6);
+    if (a < .02) continue;
+    x.save(); x.translate(px, py); x.globalAlpha = a; x.fillStyle = kleuren[i % kleuren.length];
+    if (soort !== 'sneeuw') x.rotate(v.f + s.t / 5000 * (i % 2 ? 1 : -1));
     if (soort === 'confetti') x.fillRect(-2 * v.r, -v.r, 4 * v.r, 2 * v.r);
     else if (soort === 'hart') { x.scale(v.r * .18, v.r * .18); x.fill(hartPad); }
     else {
@@ -175,6 +283,20 @@ function vallen(t) {
     }
     x.restore();
   }
+}
+let laatst = 0, beeld = 0, loopt = false, nuThema = null;
+function teken(t) {
+  const c = el('val'), x = c.getContext('2d'), th = nuThema, lucht = th && (th.lucht || th.val);
+  if (!lucht && !levend.length) { loopt = false; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, c.width, c.height); return; }
+  requestAnimationFrame(teken);
+  if (t - laatst < 40) return;                 // 25 beelden per seconde is genoeg
+  const s = { t, dt: Math.min(.1, (t - laatst) / 1000), b: innerWidth, h: innerHeight }, q = Math.min(1.5, devicePixelRatio || 1);
+  laatst = t; beeld++;
+  beweeg(t, beeld % 2);
+  if (beeld % 25 === 1) meetTekst();
+  if (c.width !== Math.round(s.b * q) || c.height !== Math.round(s.h * q)) { c.width = Math.round(s.b * q); c.height = Math.round(s.h * q); }
+  x.setTransform(q, 0, 0, q, 0, 0); x.clearRect(0, 0, s.b, s.h);
+  if (th.lucht) th.lucht(x, s); else if (th.val) vallen(x, s, th.val, th.val === 'noot' ? ['#9a6a3a'] : th.kl, 22);
 }
 
 /* ===== Tegen inbranden: de klok staat in het midden en schuift daar heel langzaam een klein stukje omheen ===== */
@@ -203,9 +325,9 @@ function tik(direct) {
   el('melding').textContent = MELDING || lijst.map(f => f[1]).join(' · ');
   if (naam !== vorigeNaam) {
     vorigeNaam = naam; nuThema = THEMA[naam] || null;
-    maakSlinger(nuThema);
+    maakDecor(nuThema);
     k.style.color = nuThema ? nuThema.tijd : ''; el('melding').style.color = nuThema ? nuThema.tekst : '';
-    if (!loopt) { loopt = true; requestAnimationFrame(vallen); }
+    if (!loopt) { loopt = true; requestAnimationFrame(teken); }
   }
 
   const min = Math.floor((d - d.getTimezoneOffset() * 6e4) / 6e4), licht = u >= NACHT_VAN || u < NACHT_TOT ? NACHT : DAG;
